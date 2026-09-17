@@ -40,6 +40,8 @@ interface StationData {
   summary: string;
   link?: string;
   linkLabel?: string;
+  liveLink?: string;
+  liveLinkLabel?: string;
   roles?: RoleHistory[];
 }
 
@@ -133,20 +135,16 @@ const stations: StationData[] = [
     routeName: 'Line 1 · Corporate',
     company: 'sunlife',
     organization: 'Sun Life (SunAdvantage)',
-    role: 'Strategy & Operations Specialist',
+    role: 'SunAdvantage',
     timeframe: 'May 2026 – Present (2 Roles)',
     roles: [
       {
-        title: 'Strategy & Operations Specialist',
+        title: 'SunAdvantage',
         timeframe: 'Sep 2026 – Present',
-        team: 'SunAdvantage',
-        type: 'Full Time',
       },
       {
         title: 'Digital Transformation Coordinator',
         timeframe: 'May 2026 – Aug 2026',
-        team: 'Digital Transformation',
-        type: 'Internship',
       },
     ],
     summary: 'Full time strategy and operations on the SunAdvantage group benefits platform, which modernizes health and dental coverage for small and medium businesses. Automated reporting, process discovery, and business transformation.',
@@ -171,6 +169,8 @@ const stations: StationData[] = [
     summary: 'A Unity project taken all the way to a WebGL build and put on the internet. Sword mechanics, physics constraints, and browser performance budgets connecting directly to game design theory.',
     link: '/work/flingblade',
     linkLabel: 'Learn more',
+    liveLink: 'https://play.unity.com/en/games/8b2909fb-b671-41c7-b752-a3d5b4b17a3e/flingblade',
+    liveLinkLabel: 'Play game',
   },
   {
     id: 'skoll',
@@ -712,6 +712,16 @@ const lineTracks = [
           <span>→</span>
         </a>
         <a
+          id="inspector-link-live"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden items-center gap-1.5 px-4 py-2 border border-(--ink) bg-(--surface) text-(--ink) font-mono text-[12px] font-bold uppercase transition-colors hover:bg-(--cobalt) hover:text-(--ground)"
+        >
+          <span id="inspector-link-live-text">Play game</span>
+          <span>↗</span>
+        </a>
+        <a
           id="inspector-link-secondary"
           href="#"
           class="hidden items-center gap-1.5 px-4 py-2 border border-(--ink) bg-(--surface) text-(--ink) font-mono text-[12px] font-bold uppercase transition-colors hover:bg-(--cobalt) hover:text-(--ground)"
@@ -808,6 +818,22 @@ const lineTracks = [
     :global(.connection-line-path) {
       animation: none !important;
     }
+  }
+
+  /* Roles timeline connector and centered station dots */
+  :global(.timeline-role-item) {
+    position: relative;
+    padding-left: 4px;
+  }
+  :global(.timeline-role-dot) {
+    position: absolute;
+    left: -17px;
+    top: 6px;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background-color: var(--ink);
   }
 </style>
 
@@ -1172,6 +1198,8 @@ const lineTracks = [
   const inspSummary = document.getElementById('inspector-summary');
   const inspLinkPrimary = document.getElementById('inspector-link-primary');
   const inspLinkText = document.getElementById('inspector-link-text');
+  const inspLinkLive = document.getElementById('inspector-link-live');
+  const inspLinkLiveText = document.getElementById('inspector-link-live-text');
   const inspLinkSecondary = document.getElementById('inspector-link-secondary');
   const inspLinkSecondaryText = document.getElementById('inspector-link-secondary-text');
   const inspConnsSection = document.getElementById('inspector-conns');
@@ -1302,11 +1330,11 @@ const lineTracks = [
         inspRolesTimeline.innerHTML = '';
         s.roles.forEach((r) => {
           const item = document.createElement('div');
-          item.className = 'relative pl-1';
+          item.className = 'timeline-role-item';
           item.innerHTML = `
-            <span class="absolute -left-[22px] top-1.5 h-2.5 w-2.5 rounded-full bg-(--ink) border-2 border-(--ground)"></span>
+            <span class="timeline-role-dot"></span>
             <div class="text-[14.5px] font-bold text-(--ink) leading-snug">${r.title}</div>
-            <div class="text-[12px] font-mono text-(--ink-muted) mt-0.5">${r.team ? r.team + ' · ' : ''}${r.timeframe}${r.type ? ' · ' + r.type : ''}</div>
+            <div class="text-[12px] font-mono text-(--ink-muted) mt-0.5">${r.timeframe}</div>
           `;
           inspRolesTimeline.appendChild(item);
         });
@@ -1343,6 +1371,16 @@ const lineTracks = [
     }
 
     if (inspLinkSecondary) inspLinkSecondary.style.display = 'none';
+
+    if (inspLinkLive && inspLinkLiveText) {
+      if (s.liveLink) {
+        inspLinkLive.style.display = 'inline-flex';
+        inspLinkLive.setAttribute('href', s.liveLink);
+        inspLinkLiveText.textContent = s.liveLinkLabel || 'Live site';
+      } else {
+        inspLinkLive.style.display = 'none';
+      }
+    }
 
     // Populate connected stations pills (clear, legible 12px buttons)
     const conns = CONNECTIONS[stationId] || [];
