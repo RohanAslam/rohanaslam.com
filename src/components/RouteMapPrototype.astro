@@ -13,6 +13,7 @@
  * Fixed dimensions (380px wide x 460px high), zero occlusion of tracks,
  * zero layout shift, and 100% unobstructed clickability of all nodes.
  */
+import AnatomySpecimen from './AnatomySpecimen.astro';
 
 const TRACK_START_X = 60;
 const TRACK_END_X = 1200;
@@ -699,35 +700,8 @@ const lineTracks = [
         </div>
       </div>
 
-      <!-- 3D Artifact Token Specimen Stage (Prototype Feature) -->
-      <div id="inspector-artifact-box" class="border-2 border-(--ink) bg-(--surface) p-3 flex flex-col items-center justify-center relative overflow-hidden transition-all duration-200">
-        <!-- Dot grid background -->
-        <div class="absolute inset-0 pointer-events-none opacity-20" style="background-image: radial-gradient(var(--ink) 1px, transparent 1px); background-size: 12px 12px;"></div>
-        
-        <!-- Header status bar -->
-        <div class="w-full flex items-center justify-between font-mono text-[10px] font-bold text-(--ink-muted) uppercase tracking-wider mb-1.5 relative z-10">
-          <span class="flex items-center gap-1.5">
-            <span class="inline-block h-2 w-2 rounded-full bg-(--cobalt)"></span>
-            Station Artifact Specimen
-          </span>
-          <span id="inspector-artifact-tag" class="text-(--cobalt) font-bold">3D Specimen</span>
-        </div>
-
-        <!-- Render Stage -->
-        <div class="h-36 w-full flex items-center justify-center relative z-10 py-1">
-          <img
-            id="inspector-artifact-img"
-            src="/images/writing/go-train.png"
-            alt="GO Transit Commuter Rail Token"
-            class="max-h-32 max-w-[200px] object-contain transition-transform duration-300 hover:scale-105"
-          />
-        </div>
-
-        <!-- Specimen Caption -->
-        <div id="inspector-artifact-caption" class="w-full text-center font-mono text-[11px] font-bold text-(--ink-muted) uppercase tracking-wider mt-1 relative z-10">
-          GO Transit Commuter Rail Token
-        </div>
-      </div>
+      <!-- Anatomy Isometric Specimen Stage (Interactive Mechanical Specimen) -->
+      <AnatomySpecimen initialStationId="dear-go-train" />
 
       <!-- Dedicated Timeframe Row for single role -->
       <div id="inspector-timeframe-row" class="flex items-center gap-2 font-mono text-[13px] font-semibold text-(--ink-muted)">
@@ -1410,34 +1384,9 @@ const lineTracks = [
 
     if (inspSummary) inspSummary.textContent = s.summary;
 
-    // Update 3D Artifact Specimen Stage
-    if (inspArtifactBox && inspArtifactImg && inspArtifactCaption && inspArtifactTag) {
-      if (s.artifact3d) {
-        inspArtifactBox.classList.remove('hidden');
-        inspArtifactBox.classList.add('flex');
-        inspArtifactImg.src = s.artifact3d;
-        inspArtifactImg.alt = s.artifactLabel || `${s.label} Artifact Specimen`;
-        inspArtifactImg.classList.remove('hidden');
-        inspArtifactCaption.textContent = s.artifactLabel || `${s.label} Artifact Specimen`;
-        inspArtifactTag.textContent = '3D Specimen';
-        inspArtifactTag.className = 'text-(--cobalt) font-bold';
-      } else if (s.company) {
-        inspArtifactBox.classList.remove('hidden');
-        inspArtifactBox.classList.add('flex');
-        inspArtifactImg.src = `/images/logos/${s.company}.png`;
-        inspArtifactImg.alt = `${s.organization} Logo`;
-        inspArtifactImg.classList.remove('hidden');
-        inspArtifactCaption.textContent = `${s.organization} Institutional Token`;
-        inspArtifactTag.textContent = 'Station Token';
-        inspArtifactTag.className = 'text-(--ink-muted) font-bold';
-      } else {
-        inspArtifactBox.classList.remove('hidden');
-        inspArtifactBox.classList.add('flex');
-        inspArtifactImg.classList.add('hidden');
-        inspArtifactCaption.textContent = `${s.label} · Milestone Token Pending`;
-        inspArtifactTag.textContent = 'Token In Prep';
-        inspArtifactTag.className = 'text-(--ink-faint) font-bold';
-      }
+    // Update Anatomy Specimen Stage
+    if (typeof window.setAnatomySpecimen === 'function') {
+      window.setAnatomySpecimen(s.id);
     }
 
     if (inspLinkPrimary && inspLinkText) {
@@ -1504,9 +1453,8 @@ const lineTracks = [
       inspLogoBox.classList.remove('inline-flex');
     }
 
-    if (inspArtifactBox) {
-      inspArtifactBox.classList.add('hidden');
-      inspArtifactBox.classList.remove('flex');
+    if (typeof window.setAnatomySpecimen === 'function' && pinnedStationId) {
+      window.setAnatomySpecimen(pinnedStationId);
     }
 
     if (inspRolesTimeline) {

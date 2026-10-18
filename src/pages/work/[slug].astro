@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import AnatomySpecimen from '../../components/AnatomySpecimen.astro';
 
 export async function getStaticPaths() {
   const entries = await getCollection('work');
@@ -21,6 +22,16 @@ const ROUTES: Record<string, { n: number; name: string }> = {
 };
 const primaryKey = tags[0];
 const primary = ROUTES[primaryKey] ?? ROUTES['earlier-work'];
+
+const SLUG_TO_SPECIMEN: Record<string, string> = {
+  'personal-ai-os': 'personal-ai-os',
+  'smartsyllabus': 'smartsyllabus',
+  'smartqueue': 'smartqueue',
+  'bikeshare-demand-model': 'bikeshare',
+  'sunlife-digital-transformation': 'sunadvantage',
+  'flingblade': 'fifa-soccer',
+};
+const specimenId = SLUG_TO_SPECIMEN[entry.id];
 ---
 
 <Base title={`${title} · Rohan Aslam`} description={summary}>
@@ -58,7 +69,7 @@ const primary = ROUTES[primaryKey] ?? ROUTES['earlier-work'];
       )
     }
 
-    {/* Visual Display: Real Screenshot / Project Artifact or Branded Placeholder */}
+    {/* Visual Display: Real Screenshot / Project Artifact or Interactive Anatomy Specimen or Placeholder */}
     {
       image ? (
         <figure class="my-8 max-w-[85ch] border-2 border-(--ink) bg-(--ground) p-2 sm:p-3">
@@ -73,6 +84,10 @@ const primary = ROUTES[primaryKey] ?? ROUTES['earlier-work'];
             <span class="text-(--ink-faint) uppercase tracking-wider text-[11px]">Artifact Capture</span>
           </figcaption>
         </figure>
+      ) : specimenId ? (
+        <div class="my-8 max-w-[85ch]">
+          <AnatomySpecimen initialStationId={specimenId} />
+        </div>
       ) : (
         <figure class="my-8 max-w-[85ch] border-2 border-dashed border-(--ink-faint)/40 bg-(--surface) p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[220px]">
           <div class="inline-flex items-center gap-2 px-3 py-1 bg-(--ground) border border-(--ink-faint)/40 font-mono text-[11px] font-bold uppercase tracking-wider text-(--ink-muted)">
@@ -83,6 +98,17 @@ const primary = ROUTES[primaryKey] ?? ROUTES['earlier-work'];
             Project screenshot and interface documentation for {title} will be uploaded here.
           </p>
         </figure>
+      )
+    }
+
+    {
+      image && specimenId && (
+        <div class="my-8 max-w-[85ch]">
+          <div class="station text-[16px] text-(--ink) mb-2.5">
+            System Architecture Specimen
+          </div>
+          <AnatomySpecimen initialStationId={specimenId} />
+        </div>
       )
     }
 

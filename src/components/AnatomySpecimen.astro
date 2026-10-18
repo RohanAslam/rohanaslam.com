@@ -1,0 +1,857 @@
+---
+/**
+ * AnatomySpecimen.astro
+ * An Anatomy-grade isometric vector specimen stage for the Route Map inspector.
+ * Explains stations as crafted, tangible mechanical instruments on a test bench:
+ * precision parts, four-tone shading, dial gauges, ruler tick strips, and live telemetry.
+ */
+interface Props {
+  initialStationId?: string;
+}
+
+const { initialStationId = 'dear-go-train' } = Astro.props;
+
+const SPECIMEN_METADATA: Record<string, { fig: string; title: string; line: number; hint: string }> = {
+  'dear-go-train': { fig: 'FIG 01', title: 'MP40 COMMUTER CAB', line: 5, hint: 'HOVER TO DRIVE RAIL HEAD' },
+  'fifa-soccer': { fig: 'FIG 02', title: '1993 45° RASTER RIG', line: 5, hint: 'DRAG TO TILT 45° CAMERA' },
+  'chinese-room': { fig: 'FIG 03', title: 'SEARLE RULE ENGINE', line: 5, hint: 'SLIDE COMPARATOR TO LOOKUP' },
+  'smartsyllabus': { fig: 'FIG 04', title: 'SYLLABUS DECONSTRUCTOMETER', line: 2, hint: 'HOVER TO SCAN PDF BUFFER' },
+  'smartqueue': { fig: 'FIG 05', title: 'TRIAGE SIEVE & GAUGE', line: 2, hint: 'MOVE POINTER TO ADJUST QUEUE' },
+  'personal-ai-os': { fig: 'FIG 06', title: 'ROUTING SWITCHBOARD', line: 3, hint: 'HOVER TO TRIP RELAY GATES' },
+  'bikeshare': { fig: 'FIG 07', title: 'DUAL-PEAK COMMUTER CAM', line: 4, hint: 'ROTATE 24-HOUR CAM RIM' },
+  'sunadvantage': { fig: 'FIG 08', title: 'UNDERWRITING PLATFORM', line: 1, hint: 'SLIDE TO CALIBRATE BENEFITS' },
+  'halo-analysis': { fig: 'FIG 09', title: 'SPLIT-SCREEN RASTER RIG', line: 5, hint: 'HOVER TO BALANCE 4 VIEWPORTS' },
+  'ip-rights': { fig: 'FIG 10', title: 'CROWN EMBOSSING PRESS', line: 5, hint: 'MOVE TO ROTATE FLYWHEEL' },
+};
+
+const meta = SPECIMEN_METADATA[initialStationId] ?? {
+  fig: 'SPECIMEN',
+  title: `${initialStationId.toUpperCase()} BENCHMARK`,
+  line: 1,
+  hint: 'HOVER TO TEST TOLERANCES',
+};
+---
+
+<div
+  id="anatomy-specimen-card"
+  class="border-2 border-(--ink) bg-(--surface) flex flex-col relative select-none overflow-hidden transition-all duration-150"
+  data-active-station={initialStationId}
+>
+  <!-- Subtle dot-grid backdrop -->
+  <div
+    class="absolute inset-0 pointer-events-none opacity-20"
+    style="background-image: radial-gradient(var(--ink) 1px, transparent 1px); background-size: 12px 12px;"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Instrument Header: Fig Number, Machine Title, Route Bullet -->
+  <div class="w-full flex items-center justify-between px-3 py-2 border-b-2 border-(--ink) bg-(--ground) font-mono text-[11px] font-bold relative z-10">
+    <div class="flex items-center gap-2 min-w-0">
+      <span
+        id="anatomy-fig-badge"
+        class="px-1.5 py-0.5 bg-(--ink) text-(--ground) uppercase tracking-wider text-[10px] shrink-0"
+      >
+        {meta.fig}
+      </span>
+      <span
+        id="anatomy-machine-title"
+        class="text-(--ink) uppercase tracking-tight font-bold truncate text-[11px]"
+      >
+        {meta.title}
+      </span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span
+        id="anatomy-line-dot"
+        class="inline-block h-2.5 w-2.5 rounded-full shrink-0"
+        style={`background-color: var(--line-${meta.line});`}
+      ></span>
+      <span
+        id="anatomy-tag-label"
+        class="text-[10px] text-(--ink-muted) uppercase tracking-wider font-bold"
+      >
+        SPECIMEN
+      </span>
+    </div>
+  </div>
+
+  <!-- Isometric Interactive Render Stage -->
+  <div
+    id="anatomy-stage-viewport"
+    class="relative w-full h-[190px] sm:h-[210px] flex items-center justify-center overflow-hidden cursor-crosshair z-10"
+    role="region"
+    aria-label="Interactive isometric specimen apparatus"
+  >
+    <svg
+      id="anatomy-stage-svg"
+      viewBox="0 0 400 240"
+      class="w-full h-full block"
+      preserveAspectRatio="xMidYMid meet"
+    >
+      <!-- Populated dynamically by client script -->
+    </svg>
+  </div>
+
+  <!-- Instrument Footer: Interactive Hint & Live Telemetry Readout -->
+  <div class="w-full flex items-center justify-between px-3 py-1.5 border-t-2 border-(--ink) bg-(--ground) font-mono text-[10.5px] font-bold relative z-10 gap-2">
+    <span
+      id="anatomy-interaction-hint"
+      class="text-(--ink-faint) uppercase tracking-wider text-[10px] flex items-center gap-1.5 truncate"
+    >
+      <span class="inline-block h-1.5 w-1.5 rounded-full bg-(--cobalt)"></span>
+      <span id="anatomy-hint-text">HOVER / MOVE TO TEST</span>
+    </span>
+    <span
+      id="anatomy-telemetry-readout"
+      class="text-(--ink) font-mono uppercase tracking-wider text-[10px] tabular-nums shrink-0 font-bold"
+    >
+      TRACK 03 · 88.4 KM/H
+    </span>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    const card = document.getElementById('anatomy-specimen-card');
+    const svg = document.getElementById('anatomy-stage-svg');
+    const viewport = document.getElementById('anatomy-stage-viewport');
+    const figBadge = document.getElementById('anatomy-fig-badge');
+    const machineTitle = document.getElementById('anatomy-machine-title');
+    const lineDot = document.getElementById('anatomy-line-dot');
+    const hintText = document.getElementById('anatomy-hint-text');
+    const telemetry = document.getElementById('anatomy-telemetry-readout');
+
+    if (!svg || !viewport) return;
+
+    let activeStationId = card ? card.getAttribute('data-active-station') || 'dear-go-train' : 'dear-go-train';
+    let mouseX = 0.5; // normalized 0 to 1
+    let mouseY = 0.5;
+    let targetMouseX = 0.5;
+    let targetMouseY = 0.5;
+    let rafId = null;
+
+    // Specimen Registry
+    const SPECIMENS = {
+      'dear-go-train': {
+        fig: 'FIG 01',
+        title: 'MP40 COMMUTER CAB',
+        line: 5,
+        hint: 'HOVER TO DRIVE RAIL HEAD',
+        render: (t, mx, my) => {
+          const moveX = (mx - 0.5) * 40;
+          const needleDeg = -45 + mx * 90;
+          const speed = (65 + mx * 45).toFixed(1);
+          return {
+            telemetry: `TRK 03 · GUILDWOOD TO UNION · ${speed} KM/H`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Ballast base plinth -->
+                <polygon points="-160,50 0,135 160,50 0,-35" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-160,50 0,135 0,147 -160,62" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,135 160,50 160,62 0,147" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Timber railway ties -->
+                ${[-80, -40, 0, 40, 80].map((offset) => {
+                  const ox = offset;
+                  const oy = offset * 0.53;
+                  return `
+                    <polygon points="${-70 + ox},${35 + oy} ${-30 + ox},${56 + oy} ${30 + ox},${24 + oy} ${-10 + ox},${3 + oy}" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                  `;
+                }).join('')}
+
+                <!-- Steel Rails -->
+                <!-- Rail 1 (Left) -->
+                <path d="M -130,25 L 70,128" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -130,23 L 70,126" stroke="var(--ground)" stroke-width="1.5"/>
+                <!-- Rail 2 (Right) -->
+                <path d="M -80,-2 L 120,101" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+                <path d="M -80,-4 L 120,99" stroke="var(--ground)" stroke-width="1.5"/>
+
+                <!-- Locomotive Nose & Cab (translates along rails with mouseX) -->
+                <g transform="translate(${moveX * 0.866}, ${moveX * 0.5})">
+                  <!-- Wheel truck base -->
+                  <polygon points="-50,30 -10,50 50,20 10,0" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Steel wheels -->
+                  <circle cx="-25" cy="42" r="10" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <circle cx="20" cy="22" r="10" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Cab Body (Isometric Prisms) -->
+                  <!-- Bottom skirt / cowcatcher with hazard lines -->
+                  <polygon points="-45,22 15,52 65,27 5,-3" fill="var(--line-5)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-45,22 15,52 15,36 -45,6" fill="var(--line-5)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="15,52 65,27 65,11 15,36" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Upper cab chassis -->
+                  <polygon points="-45,6 15,36 65,11 5,-19" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-45,6 -45,-30 15,0 15,36" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="15,36 15,0 65,-25 65,11" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Windshield glass -->
+                  <polygon points="-38,-15 8,8 8,-6 -38,-29" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="8,8 55,-15 55,-29 8,-6" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+
+                  <!-- Headlights (High-intensity ditch lights) -->
+                  <circle cx="-15" cy="22" r="3.5" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <circle cx="2" cy="30" r="3.5" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                </g>
+
+                <!-- Gauge on Mast (Right) -->
+                <g transform="translate(115, -15)">
+                  <!-- Mounting pole -->
+                  <line x1="0" y1="20" x2="0" y2="70" stroke="var(--ink)" stroke-width="3"/>
+                  <!-- Dial Face -->
+                  <circle cx="0" cy="20" r="22" fill="var(--ground)" stroke="var(--ink)" stroke-width="2.5"/>
+                  <!-- Dial rim ticks -->
+                  <line x1="-15" y1="20" x2="-10" y2="20" stroke="var(--ink)" stroke-width="1.5"/>
+                  <line x1="15" y1="20" x2="10" y2="20" stroke="var(--ink)" stroke-width="1.5"/>
+                  <line x1="0" y1="5" x2="0" y2="10" stroke="var(--ink)" stroke-width="1.5"/>
+                  <!-- Needle -->
+                  <g transform="rotate(${needleDeg}, 0, 20)">
+                    <line x1="0" y1="20" x2="0" y2="5" stroke="var(--line-5)" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="0" cy="20" r="3.5" fill="var(--ink)"/>
+                  </g>
+                  <text x="0" y="32" font-family="var(--font-mono)" font-size="6.5" font-weight="bold" fill="var(--ink)" text-anchor="middle">KM/H</text>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'fifa-soccer': {
+        fig: 'FIG 02',
+        title: '1993 45° RASTER RIG',
+        line: 5,
+        hint: 'DRAG TO TILT 45° CAMERA',
+        render: (t, mx, my) => {
+          const angle = (35 + mx * 20).toFixed(1);
+          const camShift = (mx - 0.5) * 25;
+          return {
+            telemetry: `CAM ELEV: ${angle}° · 16-BIT CHIP · 60 FPS · Pc $100K`,
+            svg: `
+              <g transform="translate(200, 130)">
+                <!-- Monitor Bench Plate -->
+                <polygon points="-150,45 0,120 150,45 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-150,45 0,120 0,132 -150,57" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,120 150,45 150,57 0,132" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Goniometer Arc (Brass Angle Calibrator) -->
+                <path d="M -80,50 A 90 90 0 0 1 -20,-30" fill="none" stroke="var(--line-5)" stroke-width="3" stroke-dasharray="4 4"/>
+                <line x1="-50" y1="10" x2="-35" y2="18" stroke="var(--ink)" stroke-width="2"/>
+                <text x="-95" y="10" font-family="var(--font-mono)" font-size="8" font-weight="bold" fill="var(--ink)">45° LOCK</text>
+
+                <!-- 1993 CRT Monitor Casing -->
+                <g transform="translate(0, ${-camShift * 0.3})">
+                  <!-- Stand base -->
+                  <polygon points="-40,40 0,60 40,40 0,20" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-15,25 15,25 15,45 -15,45" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Monitor Housing (Prism) -->
+                  <polygon points="-70,5 20,50 80,20 -10,-25" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-70,5 -70,-55 20,-10 20,50" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="20,50 20,-10 80,-40 80,20" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- CRT Screen Bezel -->
+                  <polygon points="-60,-45 10,-10 10,38 -60,3" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Illuminated Green Pitch Screen -->
+                  <polygon points="-56,-41 6,-8 6,34 -56,1" fill="var(--line-4)" opacity="0.85"/>
+
+                  <!-- Isometric Soccer Pitch Grid Lines on Screen -->
+                  <line x1="-50" y1="-20" x2="-5" y2="2" stroke="var(--ground)" stroke-width="1.5"/>
+                  <line x1="-40" y1="-30" x2="0" y2="-10" stroke="var(--ground)" stroke-width="1.5"/>
+                  <line x1="-30" y1="-3" x2="-15" y2="-25" stroke="var(--ground)" stroke-width="1.5"/>
+                  <!-- Mini Goalpost on CRT -->
+                  <path d="M -45,-15 L -45,-25 L -35,-20 L -35,-10" fill="none" stroke="var(--ground)" stroke-width="2"/>
+
+                  <!-- Ball Sprite (3D isometric sphere) -->
+                  <circle cx="-15" cy="5" r="5" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-15,3 -13,5 -17,5" fill="var(--ink)"/>
+
+                  <!-- Power LED -->
+                  <circle cx="15" cy="42" r="2.5" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1"/>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'chinese-room': {
+        fig: 'FIG 03',
+        title: 'SEARLE RULE ENGINE',
+        line: 5,
+        hint: 'SLIDE COMPARATOR TO LOOKUP',
+        render: (t, mx, my) => {
+          const slideX = -35 + mx * 70;
+          const ruleNum = Math.floor(380 + mx * 45);
+          return {
+            telemetry: `INPUT: 漢字 · RULE #${ruleNum} · MATCH: SYNTACTIC · SEMANTICS: 0%`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base housing plate -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Dual Stainless Guide Rails -->
+                <line x1="-90" y1="10" x2="40" y2="75" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+                <line x1="-90" y1="8" x2="40" y2="73" stroke="var(--ground)" stroke-width="2"/>
+                <line x1="-60" y1="-5" x2="70" y2="60" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+                <line x1="-60" y1="-7" x2="70" y2="58" stroke="var(--ground)" stroke-width="2"/>
+
+                <!-- Central Cylindrical Rule Drum (Indexed teeth) -->
+                <g transform="translate(10, 0)">
+                  <polygon points="-30,-15 30,-45 40,-35 -20,-5" fill="var(--line-5)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-20,-5 40,-35 40,5 -20,35" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <!-- Indexed Rule Book Slots -->
+                  ${[-15, -5, 5, 15, 25].map((ry) => `
+                    <line x1="-15" y1="${ry}" x2="35" y2="${ry - 25}" stroke="var(--ink)" stroke-width="1.5"/>
+                  `).join('')}
+                </g>
+
+                <!-- Input Slot Chute (Left) -->
+                <g transform="translate(-100, 5)">
+                  <polygon points="-20,-20 0,-10 0,20 -20,10" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="0,-10 20,-20 20,10 0,20" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <line x1="-15" y1="-10" x2="15" y2="-10" stroke="var(--ink)" stroke-width="3"/>
+                  <!-- Paper Slip -->
+                  <polygon points="-8,-16 8,-8 8,-2 -8,-10" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1"/>
+                  <text x="0" y="-2" font-family="var(--font-mono)" font-size="6" font-weight="bold" fill="var(--ink)" text-anchor="middle">文</text>
+                </g>
+
+                <!-- Sliding Symbol Comparator Carriage (moves with mouse) -->
+                <g transform="translate(${slideX * 0.866}, ${slideX * 0.5})">
+                  <!-- Carriage Block -->
+                  <polygon points="-25,25 5,40 25,30 -5,15" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-25,25 5,40 5,15 -25,0" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="5,40 25,30 25,5 5,15" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Brass Knurled Thumbscrew on top -->
+                  <rect x="-8" y="-5" width="6" height="12" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <line x1="-8" y1="-1" x2="-2" y2="-1" stroke="var(--ink)" stroke-width="1"/>
+                  <line x1="-8" y1="3" x2="-2" y2="3" stroke="var(--ink)" stroke-width="1"/>
+
+                  <!-- Output Stylus / Pointer -->
+                  <line x1="-10" y1="20" x2="-10" y2="40" stroke="var(--line-5)" stroke-width="2"/>
+                  <circle cx="-10" cy="40" r="2.5" fill="var(--ink)"/>
+                </g>
+
+                <!-- Output Bin (Right) -->
+                <g transform="translate(90, 50)">
+                  <polygon points="-20,5 10,20 30,10 0,-5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-20,5 10,20 10,28 -20,13" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="10,20 30,10 30,18 10,28" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <!-- Translated Output Slip -->
+                  <polygon points="-5,8 15,18 20,15 0,5" fill="var(--ground)" stroke="var(--ink)" stroke-width="1"/>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'smartsyllabus': {
+        fig: 'FIG 04',
+        title: 'SYLLABUS DECONSTRUCTOMETER',
+        line: 2,
+        hint: 'HOVER TO SCAN PDF BUFFER',
+        render: (t, mx, my) => {
+          const scanX = -60 + mx * 120;
+          const conf = (98.2 + mx * 1.6).toFixed(1);
+          return {
+            telemetry: `BUFFER: 5 FORMATS · WEIGHT: 100% · DATES: 24 · CONF: ${conf}%`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Bed Plinth -->
+                <polygon points="-150,40 0,115 150,40 0,-35" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-150,40 0,115 0,127 -150,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,115 150,40 150,52 0,127" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Metric Tick Marks on Left Edge -->
+                ${[-120, -90, -60, -30, 0, 30].map((tx) => `
+                  <line x1="${tx}" y1="${tx * 0.5 + 40}" x2="${tx + 6}" y2="${tx * 0.5 + 37}" stroke="var(--ink)" stroke-width="1.5"/>
+                `).join('')}
+
+                <!-- Document Sheet (Syllabus PDF on Platen) -->
+                <polygon points="-70,5 10,45 80,10 0,-30" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                <!-- Simulated Text Lines & Grade Tables on Syllabus -->
+                <line x1="-50" y1="2" x2="-20" y2="17" stroke="var(--ink-muted)" stroke-width="2"/>
+                <line x1="-50" y1="-8" x2="-10" y2="12" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                <line x1="-20" y1="-15" x2="40" y2="15" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                <line x1="0" y1="-22" x2="50" y2="3" stroke="var(--ink-muted)" stroke-width="1.5"/>
+                <!-- Highlighted Exam Weights -->
+                <polygon points="5,8 25,18 25,23 5,13" fill="var(--line-2)" opacity="0.6"/>
+
+                <!-- Dual Polished Linear Guide Rails -->
+                <line x1="-120,5" x2="30,80" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="-120,3" x2="30,78" stroke="var(--ground)" stroke-width="1.5"/>
+                <line x1="-70,-20" x2="80,55" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+                <line x1="-70,-22" x2="80,53" stroke="var(--ground)" stroke-width="1.5"/>
+
+                <!-- Optical Laser Scanner Carriage (moves with mouse) -->
+                <g transform="translate(${scanX * 0.866}, ${scanX * 0.5})">
+                  <!-- Crossbeam Gantry -->
+                  <polygon points="-45,-5 5,20 45,0 -5,-25" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-45,-5 5,20 5,30 -45,5" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="5,20 45,0 45,10 5,30" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Laser Slit Beam projecting onto document -->
+                  <line x1="-35" y1="12" x2="35" y2="-23" stroke="var(--line-2)" stroke-width="2.5"/>
+                  <circle cx="0" cy="-5" r="4" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+
+                  <!-- Knurled lock knob -->
+                  <circle cx="-35" cy="-2" r="4.5" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <circle cx="35" cy="-18" r="4.5" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.5"/>
+                </g>
+
+                <!-- Extruded Semester Calendar Bins Below -->
+                <g transform="translate(60, 45)">
+                  <polygon points="-20,10 10,25 30,15 0,0" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-20,10 10,25 10,35 -20,20" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="10,25 30,15 30,25 10,35" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <text x="5" y="22" font-family="var(--font-mono)" font-size="6.5" font-weight="bold" fill="var(--ink)" text-anchor="middle">OCT 24</text>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'smartqueue': {
+        fig: 'FIG 05',
+        title: 'TRIAGE SIEVE & GAUGE',
+        line: 2,
+        hint: 'MOVE POINTER TO ADJUST QUEUE',
+        render: (t, mx, my) => {
+          const queueDepth = Math.floor(4 + mx * 12);
+          const waitMins = (3.2 + mx * 11.4).toFixed(1);
+          const needleDeg = -60 + mx * 120;
+          return {
+            telemetry: `QUEUE DEPTH: ${queueDepth} · WAIT: ${waitMins} MIN · SUS: 89.6 (GRADE A)`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base Apparatus -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Stepped Sorting Sieve & Baffles -->
+                <!-- Upper Intake Tier -->
+                <polygon points="-90,0 -30,30 20,5 -40,-25" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                <!-- Divider Baffles (Quick Check vs Deep Dive) -->
+                <line x1="-60" y1="15" x2="-35" y2="2" stroke="var(--ink)" stroke-width="2.5"/>
+                <line x1="-30" y1="30" x2="-5" y2="17" stroke="var(--ink)" stroke-width="2.5"/>
+
+                <!-- Student Ticket Tokens (rolling down chutes) -->
+                <circle cx="-55" cy="5" r="4.5" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                <circle cx="-40" cy="18" r="4.5" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                <circle cx="-25" cy="8" r="4.5" fill="var(--line-1)" stroke="var(--ink)" stroke-width="1.5"/>
+                <circle cx="-10" cy="22" r="4.5" fill="var(--line-1)" stroke="var(--ink)" stroke-width="1.5"/>
+
+                <!-- Lower Semantic Cluster Trays -->
+                <polygon points="-40,40 20,70 60,50 0,20" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-40,40 20,70 20,80 -40,50" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="20,70 60,50 60,60 20,80" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Precision Dial Gauge on Stand (Right) -->
+                <g transform="translate(75, 10)">
+                  <line x1="0" y1="20" x2="0" y2="60" stroke="var(--ink)" stroke-width="3"/>
+                  <circle cx="0" cy="10" r="26" fill="var(--ground)" stroke="var(--ink)" stroke-width="2.5"/>
+                  <!-- Radial ticks -->
+                  ${[-60, -30, 0, 30, 60].map((deg) => `
+                    <line x1="0" y1="-12" x2="0" y2="-8" stroke="var(--ink)" stroke-width="1.5" transform="rotate(${deg}, 0, 10)"/>
+                  `).join('')}
+                  <!-- Needle -->
+                  <g transform="rotate(${needleDeg}, 0, 10)">
+                    <line x1="0" y1="10" x2="0" y2="-9" stroke="var(--line-2)" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="0" cy="10" r="3.5" fill="var(--ink)"/>
+                  </g>
+                  <text x="0" y="24" font-family="var(--font-mono)" font-size="6.5" font-weight="bold" fill="var(--ink)" text-anchor="middle">MINUTES</text>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'personal-ai-os': {
+        fig: 'FIG 06',
+        title: 'ROUTING SWITCHBOARD',
+        line: 3,
+        hint: 'HOVER TO TRIP RELAY GATES',
+        render: (t, mx, my) => {
+          const tilt = (mx - 0.5) * 16;
+          const activeBin = mx < 0.33 ? 'PAGE 01 (TASKS)' : mx < 0.66 ? 'PAGE 02 (IDEAS)' : 'PAGE 03 (LOGS)';
+          return {
+            telemetry: `INLET: TELEGRAM · N8N CLASSIFIER · TARGET: ${activeBin}`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base switchboard plate -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Brass Pneumatic Intake Tube (Left) -->
+                <path d="M -110,-40 L -110,10 L -60,35" fill="none" stroke="var(--line-3)" stroke-width="8" stroke-linecap="round"/>
+                <path d="M -110,-40 L -110,10 L -60,35" fill="none" stroke="var(--ground)" stroke-width="3" stroke-linecap="round"/>
+                <!-- Telegram Capsule exiting tube -->
+                <circle cx="-55" cy="38" r="5" fill="var(--ink)" stroke="var(--ground)" stroke-width="1.5"/>
+
+                <!-- Rocker Arm Balance Beam (tilts with mouse) -->
+                <g transform="translate(-10, 40) rotate(${tilt})">
+                  <!-- Fulcrum pivot -->
+                  <polygon points="0,5 -10,20 10,20" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Beam -->
+                  <polygon points="-50,-3 50,-3 50,3 -50,3" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Left Weigh Pan -->
+                  <line x1="-45" y1="3" x2="-45" y2="15" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-55,15 -35,15 -40,20 -50,20" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <!-- Right Counterweight -->
+                  <rect x="35" y="-12" width="12" height="12" fill="var(--line-3)" stroke="var(--ink)" stroke-width="1.5"/>
+                </g>
+
+                <!-- Dual Copper Solenoids (Center Back) -->
+                <g transform="translate(30, -5)">
+                  <!-- Solenoid 1 -->
+                  <rect x="-15" y="0" width="12" height="25" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <line x1="-15" y1="5" x2="-3" y2="5" stroke="var(--ink)" stroke-width="1"/>
+                  <line x1="-15" y1="10" x2="-3" y2="10" stroke="var(--ink)" stroke-width="1"/>
+                  <line x1="-15" y1="15" x2="-3" y2="15" stroke="var(--ink)" stroke-width="1"/>
+                  <!-- Solenoid 2 -->
+                  <rect x="5" y="-10" width="12" height="25" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <line x1="5" y1="-5" x2="17" y2="-5" stroke="var(--ink)" stroke-width="1"/>
+                  <line x1="5" y1="0" x2="17" y2="0" stroke="var(--ink)" stroke-width="1"/>
+                  <line x1="5" y1="5" x2="17" y2="5" stroke="var(--ink)" stroke-width="1"/>
+                </g>
+
+                <!-- Three Notion Filing Drawers (Right) -->
+                ${[-10, 15, 40].map((dy, idx) => {
+                  const isActive = (idx === 0 && mx < 0.33) || (idx === 1 && mx >= 0.33 && mx < 0.66) || (idx === 2 && mx >= 0.66);
+                  return `
+                    <g transform="translate(85, ${dy})">
+                      <polygon points="-25,12 15,32 35,22 -5,2" fill="${isActive ? 'var(--line-3)' : 'var(--surface)'}" stroke="var(--ink)" stroke-width="1.5"/>
+                      <polygon points="-25,12 15,32 15,40 -25,20" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                      <polygon points="15,32 35,22 35,30 15,40" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+                      <circle cx="5" cy="27" r="2" fill="var(--ground)" stroke="var(--ink)" stroke-width="1"/>
+                    </g>
+                  `;
+                }).join('')}
+              </g>
+            `
+          };
+        }
+      },
+
+      'bikeshare': {
+        fig: 'FIG 07',
+        title: 'DUAL-PEAK COMMUTER CAM',
+        line: 4,
+        hint: 'ROTATE 24-HOUR CAM RIM',
+        render: (t, mx, my) => {
+          const hour = Math.floor(mx * 24);
+          const hourStr = String(hour).padStart(2, '0') + ':00';
+          const isRush = (hour >= 7 && hour <= 9) || (hour >= 16 && hour <= 18);
+          const rentals = isRush ? Math.floor(750 + mx * 180) : Math.floor(120 + mx * 140);
+          const camRot = mx * 360;
+          const followerY = isRush ? -14 : 0;
+          return {
+            telemetry: `HOUR: ${hourStr} · RENTALS: ${rentals}/HR · RESIDUAL: ${isRush ? '-214' : '+38'} · FIT: NON-LINEAR`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base housing plate -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Circular 24-Hour Cam Plate (rotates with mouse) -->
+                <g transform="translate(-20, 35)">
+                  <!-- Rotating Cam Rim -->
+                  <g transform="rotate(${camRot})">
+                    <circle cx="0" cy="0" r="45" fill="var(--ground)" stroke="var(--ink)" stroke-width="2.5"/>
+                    <!-- Twin Cam Lobes (8am and 5pm peaks) -->
+                    <path d="M -45,0 C -45,-30 -20,-55 0,-55 C 20,-55 45,-30 45,0" fill="var(--line-4)" opacity="0.35"/>
+                    <circle cx="-15" cy="-35" r="7" fill="var(--line-4)" stroke="var(--ink)" stroke-width="1.5"/>
+                    <circle cx="25" cy="-25" r="7" fill="var(--line-4)" stroke="var(--ink)" stroke-width="1.5"/>
+                    <!-- Hour ticks -->
+                    ${[0, 45, 90, 130, 180, 225, 270, 315].map((d) => `
+                      <line x1="0" y1="-45" x2="0" y2="-38" stroke="var(--ink)" stroke-width="1.5" transform="rotate(${d})"/>
+                    `).join('')}
+                    <!-- Center arbor -->
+                    <circle cx="0" cy="0" r="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                    <circle cx="0" cy="0" r="3" fill="var(--ink)"/>
+                  </g>
+                </g>
+
+                <!-- Spring-Loaded Follower Roller & Arm -->
+                <g transform="translate(-20, ${35 + followerY})">
+                  <!-- Roller Bearing touching cam -->
+                  <circle cx="0" cy="-52" r="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Vertical pushrod -->
+                  <line x1="0" y1="-58" x2="0" y2="-95" stroke="var(--ink)" stroke-width="3"/>
+                  <!-- Tension Coil Spring around pushrod -->
+                  <path d="M -5,-65 Q 0,-70 5,-65 Q 0,-60 -5,-65 M -5,-75 Q 0,-80 5,-75 Q 0,-70 -5,-75 M -5,-85 Q 0,-90 5,-85 Q 0,-80 -5,-85" fill="none" stroke="var(--ink)" stroke-width="2"/>
+                </g>
+
+                <!-- Rigid Linear Regression Rule (The straight model that fails) -->
+                <g transform="translate(60, 15)">
+                  <!-- Linear reference bar clashing with curved follower -->
+                  <polygon points="-40,15 20,45 35,37 -25,7" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <text x="-5" y="22" font-family="var(--font-mono)" font-size="6.5" font-weight="bold" fill="var(--ground)" text-anchor="middle">LINEAR FIT</text>
+                  <!-- Dial Indicator Gauge -->
+                  <circle cx="20" cy="5" r="18" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <line x1="20" y1="5" x2="${20 + (isRush ? 10 : -8)}" y2="-6" stroke="var(--line-4)" stroke-width="2"/>
+                  <circle cx="20" cy="5" r="2.5" fill="var(--ink)"/>
+                  <text x="20" y="16" font-family="var(--font-mono)" font-size="5.5" font-weight="bold" fill="var(--ink)" text-anchor="middle">ERROR</text>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'sunadvantage': {
+        fig: 'FIG 08',
+        title: 'UNDERWRITING PLATFORM',
+        line: 1,
+        hint: 'SLIDE TO CALIBRATE BENEFITS',
+        render: (t, mx, my) => {
+          const liftY = (mx - 0.5) * -22;
+          const lives = Math.floor(15 + mx * 45);
+          return {
+            telemetry: `TIER: SUNADVANTAGE · SM-BIZ SCALE: ${lives} LIVES · OPTIMAL`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base corporate plinth -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Twin Chrome Guide Posts -->
+                <line x1="-50" y1="45" x2="-50" y2="-25" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+                <line x1="-50" y1="45" x2="-50" y2="-25" stroke="var(--ground)" stroke-width="2"/>
+                <line x1="50" y1="-5" x2="50" y2="-75" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+                <line x1="50" y1="-5" x2="50" y2="-75" stroke="var(--ground)" stroke-width="2"/>
+
+                <!-- Central Floating Benefits Platform (moves up/down with mouse) -->
+                <g transform="translate(0, ${liftY})">
+                  <!-- Floating Platform Slab -->
+                  <polygon points="-65,25 0,57 65,25 0,-7" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-65,25 0,57 0,65 -65,33" fill="var(--line-1)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="0,57 65,25 65,33 0,65" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Bushings on Posts -->
+                  <circle cx="-50" cy="18" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <circle cx="50" cy="-32" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+
+                  <!-- Calibrated Benefit Weight Tokens on Platform -->
+                  <!-- Health -->
+                  <polygon points="-30,22 -10,32 5,25 -15,15" fill="var(--line-1)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-30,22 -10,32 -10,38 -30,28" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-10,32 5,25 5,31 -10,38" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <!-- Dental -->
+                  <polygon points="-5,35 15,45 30,37 10,27" fill="var(--line-2)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="-5,35 15,45 15,51 -5,41" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <polygon points="15,45 30,37 30,43 15,51" fill="var(--ink)" stroke="var(--ink)" stroke-width="1.5"/>
+
+                  <!-- Center Micrometer Head -->
+                  <rect x="-4" y="-2" width="8" height="15" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+                  <circle cx="0" cy="-6" r="6" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.5"/>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'halo-analysis': {
+        fig: 'FIG 09',
+        title: 'SPLIT-SCREEN RASTER RIG',
+        line: 5,
+        hint: 'HOVER TO BALANCE 4 VIEWPORTS',
+        render: (t, mx, my) => {
+          const fps = Math.floor(58 + mx * 4);
+          return {
+            telemetry: `SPLIT: 4-WAY COUCH CO-OP · ${fps} FPS · MEM BUDGET: 100%`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base Test Bench -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Dual-Viewport Chassis -->
+                <g transform="translate(0, -10)">
+                  <polygon points="-75,10 15,55 75,25 -15,-20" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="-75,10 -75,-45 15,0 15,55" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+                  <polygon points="15,55 15,0 75,-30 75,25" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                  <!-- Bezel & 4-Quadrant Viewport Screen -->
+                  <polygon points="-65,-35 5,5 5,45 -65,5" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Screen Quadrant Dividers -->
+                  <line x1="-30" y1="-15" x2="-30" y2="25" stroke="var(--ground)" stroke-width="2"/>
+                  <line x1="-65" y1="5" x2="5" y2="5" stroke="var(--ground)" stroke-width="2"/>
+
+                  <!-- Reticles in Quadrants -->
+                  <circle cx="-47" cy="-5" r="6" fill="none" stroke="var(--line-5)" stroke-width="1.5"/>
+                  <circle cx="-12" cy="15" r="6" fill="none" stroke="var(--line-5)" stroke-width="1.5"/>
+                  <circle cx="-47" cy="15" r="6" fill="none" stroke="var(--line-4)" stroke-width="1.5"/>
+                  <circle cx="-12" cy="-5" r="6" fill="none" stroke="var(--line-4)" stroke-width="1.5"/>
+                </g>
+              </g>
+            `
+          };
+        }
+      },
+
+      'ip-rights': {
+        fig: 'FIG 10',
+        title: 'CROWN EMBOSSING PRESS',
+        line: 5,
+        hint: 'MOVE TO ROTATE FLYWHEEL',
+        render: (t, mx, my) => {
+          const pressY = (mx - 0.5) * 14;
+          return {
+            telemetry: `SEAL: CANADIAN COPYRIGHT · OPEN ACCESS REFORM: PENDING`,
+            svg: `
+              <g transform="translate(200, 125)">
+                <!-- Base Press Bed -->
+                <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Twin Cast Arch Pillars -->
+                <line x1="-40" y1="35" x2="-40" y2="-35" stroke="var(--ink)" stroke-width="6"/>
+                <line x1="40" y1="-5" x2="40" y2="-75" stroke="var(--ink)" stroke-width="6"/>
+                <!-- Top Crosshead Arch -->
+                <polygon points="-50,-35 30,-75 50,-65 -30,-25" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+
+                <!-- Heavy Flywheel at top (rotates with mouse) -->
+                <g transform="translate(0, -60) rotate(${mx * 180})">
+                  <circle cx="0" cy="0" r="28" fill="none" stroke="var(--ink)" stroke-width="3"/>
+                  <line x1="-28" y1="0" x2="28" y2="0" stroke="var(--ink)" stroke-width="2.5"/>
+                  <line x1="0" y1="-28" x2="0" y2="28" stroke="var(--ink)" stroke-width="2.5"/>
+                  <circle cx="-20" cy="0" r="5" fill="var(--line-5)"/>
+                  <circle cx="20" cy="0" r="5" fill="var(--line-5)"/>
+                </g>
+
+                <!-- Embossing Stamp (moves vertically) -->
+                <g transform="translate(0, ${pressY})">
+                  <line x1="0" y1="-50" x2="0" y2="5" stroke="var(--ink)" stroke-width="4"/>
+                  <!-- Heavy Stamp Head -->
+                  <polygon points="-30,5 0,20 30,5 0,-10" fill="var(--line-5)" stroke="var(--ink)" stroke-width="2"/>
+                  <!-- Paper Document Underneath -->
+                  <polygon points="-45,20 10,48 55,25 0,-3" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.5"/>
+                </g>
+              </g>
+            `
+          };
+        }
+      }
+    };
+
+    // Fallback universal institutional token for any other station
+    function renderInstitutionalToken(stationId, mx, my) {
+      const tiltX = (mx - 0.5) * 12;
+      const tiltY = (my - 0.5) * 8;
+      return {
+        fig: 'SPECIMEN',
+        title: 'STATION BENCHMARK TOKEN',
+        line: 1,
+        hint: 'HOVER TO INSPECT TOLERANCES',
+        telemetry: `STATION: ${stationId.toUpperCase()} · LAT 43.7°N · LON 79.3°W`,
+        svg: `
+          <g transform="translate(200, 125)">
+            <!-- Precision ground turntable base -->
+            <polygon points="-140,40 0,110 140,40 0,-30" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+            <polygon points="-140,40 0,110 0,122 -140,52" fill="var(--ink-muted)" stroke="var(--ink)" stroke-width="2"/>
+            <polygon points="0,110 140,40 140,52 0,122" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/>
+
+            <!-- Circular degree markings ring -->
+            <g transform="translate(0, 35)">
+              <circle cx="0" cy="0" r="48" fill="var(--ground)" stroke="var(--ink)" stroke-width="2"/>
+              ${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => `
+                <line x1="0" y1="-48" x2="0" y2="-42" stroke="var(--ink)" stroke-width="1.5" transform="rotate(${deg})"/>
+              `).join('')}
+
+              <!-- Floating Machined Medallion (responds to tilt) -->
+              <g transform="translate(${tiltX}, ${tiltY})">
+                <!-- Octagonal Medallion -->
+                <polygon points="-25,-25 0,-35 25,-25 35,0 25,25 0,35 -25,25 -35,0" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+                <polygon points="-18,-18 0,-26 18,-18 26,0 18,18 0,26 -18,18 -26,0" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.5"/>
+                <!-- Station ID Inscription -->
+                <text x="0" y="3" font-family="var(--font-mono)" font-size="7.5" font-weight="bold" fill="var(--ink)" text-anchor="middle">
+                  ${stationId.toUpperCase().slice(0, 8)}
+                </text>
+                <circle cx="0" cy="-14" r="2" fill="var(--cobalt)"/>
+                <circle cx="0" cy="14" r="2" fill="var(--cobalt)"/>
+              </g>
+            </g>
+          </g>
+        `
+      };
+    }
+
+    // Animation Loop
+    function updateFrame() {
+      // Smooth interpolation toward target pointer position
+      mouseX += (targetMouseX - mouseX) * 0.12;
+      mouseY += (targetMouseY - mouseY) * 0.12;
+
+      const specimenConfig = SPECIMENS[activeStationId];
+      const result = specimenConfig
+        ? specimenConfig.render(Date.now(), mouseX, mouseY)
+        : renderInstitutionalToken(activeStationId, mouseX, mouseY);
+
+      svg.innerHTML = result.svg;
+      if (telemetry) telemetry.textContent = result.telemetry;
+
+      rafId = requestAnimationFrame(updateFrame);
+    }
+
+    // Public API to switch specimens
+    window.setAnatomySpecimen = function (stationId) {
+      if (!stationId) return;
+      activeStationId = stationId;
+      if (card) card.setAttribute('data-active-station', stationId);
+
+      const specimenConfig = SPECIMENS[stationId];
+      if (specimenConfig) {
+        if (figBadge) figBadge.textContent = specimenConfig.fig;
+        if (machineTitle) machineTitle.textContent = specimenConfig.title;
+        if (lineDot) lineDot.style.backgroundColor = `var(--line-${specimenConfig.line})`;
+        if (hintText) hintText.textContent = specimenConfig.hint;
+      } else {
+        if (figBadge) figBadge.textContent = 'SPECIMEN';
+        if (machineTitle) machineTitle.textContent = `${stationId.toUpperCase()} BENCHMARK`;
+        if (lineDot) lineDot.style.backgroundColor = 'var(--ink-muted)';
+        if (hintText) hintText.textContent = 'HOVER TO TEST TOLERANCES';
+      }
+    };
+
+    // Event Listeners for smooth interactivity
+    viewport.addEventListener('mousemove', (e) => {
+      const rect = viewport.getBoundingClientRect();
+      targetMouseX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      targetMouseY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    });
+
+    viewport.addEventListener('mouseleave', () => {
+      targetMouseX = 0.5;
+      targetMouseY = 0.5;
+    });
+
+    // Touch support for mobile / tablet
+    viewport.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        const touch = e.touches[0];
+        const rect = viewport.getBoundingClientRect();
+        targetMouseX = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
+        targetMouseY = Math.max(0, Math.min(1, (touch.clientY - rect.top) / rect.height));
+      }
+    }, { passive: true });
+
+    // Initialize with default
+    window.setAnatomySpecimen(activeStationId);
+    rafId = requestAnimationFrame(updateFrame);
+  })();
+</script>
