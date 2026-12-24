@@ -155,6 +155,12 @@ One animated element on the site: **the route diagram in the homepage hero.** Ev
 
 The diagram draws left to right via `stroke-dashoffset`, stations scale in as the line reaches them, labels fade in behind. It runs once. It does not loop, it does not replay on scroll.
 
+**Page transitions.** Moving between pages never snaps. Cross-document view transitions (`src/styles/global.css`) fade the old page out in 180ms and rise the new one in over 420ms on `--ease`. The system bar and header are named so they hold still. A project card's title and the project page `h1` share a `view-transition-name` (`title-<slug>`), so the title carries across. The Work page shares the writing shelf's interaction language: boxed filter tabs with a sliding block in the selected line's route colour, the station count rolling through a mask, and cards rising in through a mask one after another when the filter changes. All of it is off under reduced motion, and browsers without support just load the page.
+
+**The station wheel** (`src/components/StationWheel.astro`, top of `/work`). Every project is a station sign (route colour block with the line number, then title, date and status) standing on a large wheel; the selected sign sits upright at the top centre. Signs rise into the fan on load, centre first, and the line filters re-fan the wheel. It moves only by click, the arrow buttons or the arrow keys, and the full card list stays below it as the station index. Motion adapted from the free Coastal Cards prompt on motionsites.ai, restyled to this system. The fanned signs are the one place cards sit at angles other than 0.
+
+**The one exception: the writing shelf** (`src/pages/writing.astro`). Essays stand spine out on a shelf, the group tabs filter it, and the active one turns in 3D to show its cover. It moves only by the arrow buttons, the arrow keys, or clicking a book. Opening it grows a full screen sheet out of the cover and the poster is revealed as ink. It only moves when the reader moves it, and under reduced motion every step is instant. Spine style encodes the group: Creative is a Line 5 fill, Essays are ink, Analyses are ground with an ink rule. Inside it, a hovered spine lifts slightly and the open cover tilts toward the pointer; nowhere else on the site does that.
+
 Hover states change color and border weight only. Nothing moves, lifts, scales, or fades on hover. Under `prefers-reduced-motion: reduce`, the diagram renders in its final state immediately and every duration goes to zero.
 
 ---

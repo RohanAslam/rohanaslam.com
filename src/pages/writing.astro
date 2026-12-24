@@ -1,95 +1,154 @@
 ---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import Base from '../layouts/Base.astro';
 
-const filterCategories = [
-  { key: 'all', label: 'All writing' },
-  { key: 'creative', label: 'Creative & Reflection' },
-  { key: 'essays', label: 'Essays & Research Papers' },
-  { key: 'analyses', label: 'Analyses & Critiques' },
+/*
+ * The writing shelf.
+ *
+ * Seven essays stand spine out on a shelf. The tabs filter it by group. The active one is turned in 3D
+ * so its front cover faces the reader. Opening it grows a full screen sheet out of
+ * the cover, with the poster revealed as ink. This page is the one recorded
+ * exception to the single animated element rule (CONTEXT.md section 3, item 5).
+ *
+ * Spine style encodes the group: Creative is a Line 5 fill, Essays are ink,
+ * Analyses are ground with an ink rule. Route color is a fill, never text.
+ */
+
+const groups = [
+  { key: 'creative', label: 'Creative', name: 'Creative & Reflection' },
+  { key: 'essays', label: 'Essays', name: 'Essays & Research Papers' },
+  { key: 'analyses', label: 'Analyses', name: 'Analyses & Critiques' },
 ];
 
-const items = [
+const raw = [
   {
     title: 'Dear GO Train',
+    short: 'Dear GO Train',
     blurb:
       'A letter to the commuter train that carried an immigrant kid to a Raptors game and, years later, to his own job downtown.',
     date: 'December 2025',
-    file: 'dear-go-train.pdf',
+    year: '2025',
+    slug: 'dear-go-train',
     image: '/images/writing/go-train.png',
     category: 'Transit & Place',
-    groupKey: 'creative',
-    groupName: 'Creative & Reflection',
+    group: 'creative',
   },
   {
     title: 'Rethinking FIFA International Soccer (1993) as a Classic',
+    short: 'FIFA 1993',
     blurb:
       "Why a game with a $100,000 budget deserves classic status, argued through what it started rather than how it played.",
     date: 'April 2026',
-    file: 'fifa-international-soccer.pdf',
+    year: '2026',
+    slug: 'fifa-international-soccer',
     image: '/images/writing/soccer-ball-3d.png',
     category: 'Game Design',
-    groupKey: 'essays',
-    groupName: 'Essays & Research Papers',
+    group: 'essays',
   },
   {
     title: 'Intellectual Property Rights: Profitization of Knowledge in Canada',
+    short: 'IP Rights in Canada',
     blurb:
       'How copyright law and weak open access policy let publishers profit from research the public already paid for, plus the reforms that would fix it.',
     date: 'March 2026',
-    file: 'intellectual-property-rights.pdf',
+    year: '2026',
+    slug: 'intellectual-property-rights',
     image: '/images/writing/canada-3d.png',
     category: 'Policy & Law',
-    groupKey: 'essays',
-    groupName: 'Essays & Research Papers',
+    group: 'essays',
   },
   {
     title: 'The Repairability and Politics of Infrastructure',
+    short: 'Politics of Repair',
     blurb:
       'On Langdon Winner and Steven Jackson, and what a closed TTC line and an unrepairable phone have in common.',
     date: 'August 2025',
-    file: 'repairability-and-politics-of-infrastructure.pdf',
+    year: '2025',
+    slug: 'repairability-and-politics-of-infrastructure',
     image: '/images/writing/ttc-tracks.png',
     category: 'Infrastructure',
-    groupKey: 'essays',
-    groupName: 'Essays & Research Papers',
+    group: 'essays',
   },
   {
     title: "Searle's Chinese Room Argument and Functionalism",
+    short: 'The Chinese Room',
     blurb:
       "Taking the Systems Reply seriously: why the room understands Chinese even if the person inside it doesn't.",
     date: 'August 2025',
-    file: 'chinese-room-argument.pdf',
+    year: '2025',
+    slug: 'chinese-room-argument',
     image: '/images/writing/chinese-room.png',
     category: 'Philosophy of AI',
-    groupKey: 'essays',
-    groupName: 'Essays & Research Papers',
+    group: 'essays',
   },
   {
     title: 'Analyzing Work Collaboration Software',
+    short: 'Work Collaboration',
     blurb:
       'Zoom and Slack sold freedom from the office. What they actually built was a circuit that never turns off.',
     date: 'October 2025',
-    file: 'work-collaboration-software.pdf',
+    year: '2025',
+    slug: 'work-collaboration-software',
     image: '/images/writing/slack-3d.png',
     category: 'Workplace Tech',
-    groupKey: 'analyses',
-    groupName: 'Analyses & Critiques',
+    group: 'analyses',
   },
   {
     title: 'Close Playing Analysis: Split-Screen Multiplayer in Halo',
+    short: 'Halo Split-Screen',
     blurb:
       'Four strangers on one couch, one Xbox controller each, and an argument for why local co-op built community that online play never could.',
     date: 'November 2025',
-    file: 'close-playing-analysis.pdf',
+    year: '2025',
+    slug: 'close-playing-analysis',
     image: '/images/writing/halo-chief.png',
     category: 'Game Culture',
-    groupKey: 'analyses',
-    groupName: 'Analyses & Critiques',
+    group: 'analyses',
   },
 ];
+
+// The opening paragraph of each piece, read from its Markdown source at build time.
+function opening(slug: string): string {
+  let md = '';
+  try {
+    md = readFileSync(join(process.cwd(), 'writing-src', `${slug}.md`), 'utf8');
+  } catch {
+    return '';
+  }
+  const para = md
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .find((p) => p.length > 200 && !/^(#|\*\*|>)/.test(p));
+  if (!para) return '';
+  let text = para
+    .replace(/\^\d+\^/g, '')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(new RegExp('\\s*' + String.fromCharCode(0x2014) + '\\s*', 'g'), ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (text.length > 340) {
+    const cut = text.slice(0, 340);
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '));
+    text = end > 160 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '...';
+  }
+  return text;
+}
+
+const groupName = Object.fromEntries(groups.map((g) => [g.key, g.name]));
+const items = raw.map((it, i) => ({
+  ...it,
+  no: String(i + 1).padStart(2, '0'),
+  file: `/writing/${it.slug}.pdf`,
+  groupName: groupName[it.group],
+  opening: opening(it.slug),
+}));
+
+const total = String(items.length).padStart(2, '0');
 ---
 
 <Base title="Writing · Rohan Aslam">
+  <script is:inline>document.documentElement.classList.add('ws-js');</script>
   <div class="pt-10">
     <h1 class="h1">Writing</h1>
     <hr class="rule-heavy mt-3" />
@@ -97,125 +156,932 @@ const items = [
       Research essays and critical writing from my undergrad that I really enjoyed working on and still give me a good point of reflection.
     </p>
     <div class="label mt-3 text-[14px] text-(--ink-faint)">
-      {items.length} PIECES · LINE 5
-    </div>
-
-    <!-- Filter Bar -->
-    <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5" id="writing-filters">
-        {
-          filterCategories.map((cat, idx) => (
-            <button
-              data-filter={cat.key}
-              class:list={[
-                idx === 0
-                  ? 'tag uppercase tracking-[0.08em] text-[13px] font-bold py-1 px-3 cursor-pointer'
-                  : 'bullet bullet-5 text-[13px] font-bold py-1 px-3 cursor-pointer opacity-40',
-                'transition-opacity',
-              ]}
-            >
-              {cat.label}
-            </button>
-          ))
-        }
-      </div>
-
-      <div class="font-mono text-[13px] font-bold text-(--ink-faint)">
-        LINE 5 · ROYAL PURPLE
-      </div>
-    </div>
-
-    <!-- Multi-column Grid (Left to Right) -->
-    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="writing-grid">
-      {
-        items.map((item) => (
-          <a
-            href={`/writing/${item.file}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-group={item.groupKey}
-            class="writing-card group flex flex-col justify-between border-2 border-(--ink) bg-(--ground) relative transition-all duration-200 hover:border-(--cobalt)"
-          >
-            <!-- 3D Model Showcase Stage -->
-            <div class="relative flex h-60 sm:h-64 w-full items-center justify-center border-b-2 border-(--ink) bg-(--surface) p-6 transition-colors duration-200 group-hover:bg-(--surface-subtle) overflow-hidden">
-              <div class="absolute inset-0 opacity-[0.03] bg-[radial-gradient(var(--ink)_1px,transparent_1px)] [background-size:16px_16px]" />
-              <img
-                src={item.image}
-                alt={item.title}
-                class="relative z-1 h-full w-full object-contain transition-transform duration-300 group-hover:scale-108"
-                loading="lazy"
-              />
-            </div>
-
-            <!-- Card Content Body -->
-            <div class="flex flex-1 flex-col justify-between p-5 sm:p-6">
-              <div>
-                <div class="label flex flex-wrap items-center gap-2 text-[12px]">
-                  <span class="bullet bullet-5 text-[11px] font-bold">{item.category}</span>
-                  <span class="tag text-[11px] font-bold">PDF</span>
-                  <span class="text-(--ink-faint) ml-auto font-mono text-[12px]">{item.date}</span>
-                </div>
-
-                <h3 class="mt-3 text-[19px] sm:text-[20px] font-bold leading-snug text-(--ink) transition-colors group-hover:text-(--cobalt)">
-                  {item.title}
-                </h3>
-
-                <p class="mt-2.5 text-[14px] leading-relaxed text-(--ink-muted)">
-                  {item.blurb}
-                </p>
-              </div>
-
-              <div class="mt-5 pt-3 border-t border-(--rule-soft) flex items-center justify-between">
-                <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-(--ink-faint)">
-                  {item.groupName}
-                </span>
-                <span class="inline-flex items-center gap-1 font-mono text-[13px] font-bold text-(--cobalt) group-hover:underline">
-                  <span>Read paper</span>
-                  <span aria-hidden="true">→</span>
-                </span>
-              </div>
-            </div>
-          </a>
-        ))
-      }
+      {items.length} PIECES · LINE 5 · PICK A BOOK OR USE THE ARROWS
     </div>
   </div>
 
-  <style>
-    .writing-card {
+  <!-- Plain list for screen readers and for anyone without JavaScript. -->
+  <ol class="ws-fallback">
+    {
+      items.map((it) => (
+        <li>
+          <a href={it.file} target="_blank" rel="noopener noreferrer">{it.title}</a>
+          <span>, {it.category}, {it.date}. {it.blurb}</span>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="ws" id="ws" aria-hidden="false">
+    <nav class="ws-tabs" aria-label="Writing groups">
+      <div class="ws-tabs-row" id="ws-tabs">
+        <span class="ws-tab-ind" id="ws-tab-ind" aria-hidden="true"></span>
+        <button type="button" class="ws-tab" data-group="all" aria-pressed="true">All</button>
+        {groups.map((g) => <button type="button" class="ws-tab" data-group={g.key} aria-pressed="false">{g.label}</button>)}
+      </div>
+    </nav>
+
+    <section
+      class="ws-shelf"
+      id="ws-shelf"
+      tabindex="0"
+      aria-label="Writing shelf. Left and right arrow keys browse, Enter opens the piece."
+    >
+      <div class="ws-probe" id="ws-probe" aria-hidden="true"></div>
+      <div class="ws-stage" id="ws-stage" aria-hidden="true">
+        {
+          items.map((it, i) => (
+              <div class="ws-book" data-i={i} data-group={it.group}>
+                <div class="ws-sp">
+                  <span class="ws-sp-no">{it.no}</span>
+                  <span class="ws-sp-title">{it.short}</span>
+                  <span class="ws-sp-year">{it.year}</span>
+                </div>
+                <div class="ws-cv">
+                  <div class="ws-cv-top">
+                    <span>Line 5 · Writing</span>
+                    <span>No. {it.no}</span>
+                  </div>
+                  <div class="ws-cv-title">{it.short}</div>
+                  <div class="ws-cv-img">
+                    <img src={it.image} alt="" loading="eager" decoding="async" draggable="false" />
+                  </div>
+                  <div class="ws-cv-foot">
+                    <span>
+                      <span class="ws-cv-cat">{it.category}</span>
+                      <span class="ws-cv-date">{it.date}</span>
+                    </span>
+                    <span class="ws-cv-pdf">PDF</span>
+                  </div>
+                </div>
+              </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <div class="ws-caption-wrap">
+      <button type="button" class="ws-arrow ws-arrow-l" id="ws-prev" aria-label="Previous piece">
+        <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M5 1 L1 5 L5 9 M1 5 H17" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+      </button>
+      <div class="ws-caption" id="ws-caption" aria-live="polite">
+        <div class="ws-cap ws-cap-sub" data-cap="sub"><span></span></div>
+        <div class="ws-cap ws-cap-title" data-cap="title"><span></span></div>
+        <div class="ws-cap ws-cap-blurb" data-cap="blurb"><span></span></div>
+        <div class="ws-cap ws-cap-date" data-cap="date"><span></span></div>
+      </div>
+      <button type="button" class="ws-arrow ws-arrow-r" id="ws-next" aria-label="Next piece">
+        <svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M13 1 L17 5 L13 9 M17 5 H1" fill="none" stroke="currentColor" stroke-width="2"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <dialog class="ws-detail" id="ws-detail" aria-labelledby="ws-d-title">
+    <div class="ws-detail-bar" aria-hidden="true">
+      <span style="background:var(--line-1)"></span>
+      <span style="background:var(--line-2)"></span>
+      <span style="background:var(--line-3)"></span>
+      <span style="background:var(--line-4)"></span>
+      <span style="background:var(--line-5)"></span>
+    </div>
+    <button type="button" class="btn btn-secondary ws-close" id="ws-close">Close</button>
+    <div class="ws-detail-grid">
+      <div class="ws-detail-text">
+        <div class="ws-m"><div class="ws-mi label ws-d-sub" id="ws-d-sub"></div></div>
+        <div class="ws-m"><h2 class="ws-mi ws-d-title" id="ws-d-title"></h2></div>
+        <div class="ws-m"><div class="ws-mi label ws-d-meta" id="ws-d-meta"></div></div>
+        <div class="ws-m"><p class="ws-mi ws-d-blurb" id="ws-d-blurb"></p></div>
+        <div class="ws-m" id="ws-d-open-wrap">
+          <div class="ws-mi ws-d-open">
+            <div class="label ws-d-open-label">From the opening</div>
+            <p id="ws-d-open"></p>
+          </div>
+        </div>
+        <div class="ws-m">
+          <div class="ws-mi">
+            <a class="btn btn-primary" id="ws-d-read" href="#" target="_blank" rel="noopener noreferrer">Read the paper</a>
+          </div>
+        </div>
+      </div>
+      <div class="ws-poster" aria-hidden="true">
+        <svg viewBox="0 0 600 880" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <filter id="ws-ink" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1200" height="1480">
+              <feTurbulence type="fractalNoise" baseFrequency="0.011" numOctaves="3" seed="7" result="noise"></feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="150" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+            </filter>
+            <mask id="ws-mask" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1200" height="1480">
+              <g filter="url(#ws-ink)" id="ws-blobs">
+                <circle cx="190" cy="323" r="0" fill="white"></circle>
+                <circle cx="430" cy="587" r="0" fill="white"></circle>
+                <circle cx="316" cy="117" r="0" fill="white"></circle>
+                <circle cx="114" cy="743" r="0" fill="white"></circle>
+                <circle cx="506" cy="244" r="0" fill="white"></circle>
+                <circle cx="329" cy="841" r="0" fill="white"></circle>
+                <circle cx="291" cy="460" r="0" fill="white"></circle>
+              </g>
+            </mask>
+          </defs>
+          <g mask="url(#ws-mask)">
+            <rect width="600" height="880" style="fill:var(--surface)"></rect>
+            <rect width="14" height="880" style="fill:var(--line-5)"></rect>
+            <text x="44" y="66" class="ws-p-mono">LINE 5 · WRITING</text>
+            <text x="556" y="66" text-anchor="end" class="ws-p-mono" id="ws-p-no"></text>
+            <rect x="44" y="88" width="512" height="3" style="fill:var(--ink)"></rect>
+            <image id="ws-p-img" x="70" y="130" width="460" height="580" preserveAspectRatio="xMidYMid meet"></image>
+            <rect x="44" y="742" width="512" height="3" style="fill:var(--ink)"></rect>
+            <text x="44" y="796" class="ws-p-cat" id="ws-p-cat"></text>
+            <text x="44" y="840" class="ws-p-mono" id="ws-p-date"></text>
+            <rect x="478" y="806" width="78" height="40" style="fill:none;stroke:var(--ink);stroke-width:3"></rect>
+            <text x="517" y="833" text-anchor="middle" class="ws-p-mono">PDF</text>
+          </g>
+          <rect x="1.5" y="1.5" width="597" height="877" style="fill:none;stroke:var(--ink);stroke-width:3"></rect>
+        </svg>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="application/json" id="ws-data" set:html={JSON.stringify({ items, groups, total })}></script>
+
+  <style is:global>
+    /* Full-bleed shelf inside the page shell. */
+    html { overflow-x: clip; }
+
+    .ws-fallback {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    html:not(.ws-js) .ws-fallback {
+      position: static; width: auto; height: auto; margin: 32px 0 0; clip: auto; white-space: normal;
+      display: grid; gap: 12px; max-width: 68ch;
+    }
+    html:not(.ws-js) .ws { display: none; }
+
+    .ws {
+      --H: min(46vh, 30vw, 420px);
       position: relative;
+      /* Full bleed, minus the reserved scrollbar gutter (--sbw, set by the script),
+         so the shelf centres on the same axis as the rest of the page. */
+      width: calc(100vw - var(--sbw, 0px));
+      margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+      margin-top: 32px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ---- Group tabs ---- */
+    .ws-tabs { display: flex; justify-content: center; padding: 0 16px; }
+    .ws-tabs-row { position: relative; display: inline-flex; padding-left: 2px; }
+    .ws-tab {
+      position: relative;
+      z-index: 1;
+      height: 32px;
+      padding: 0 14px;
+      margin-left: -2px;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--ink);
+      cursor: pointer;
+      transition: color 450ms var(--ease);
+    }
+    .ws-tab[aria-pressed='true'] { color: #fff; }
+    .ws-tab-ind {
+      position: absolute;
+      top: 0; left: 0;
+      height: 32px;
+      width: 0;
+      background: var(--cobalt);
+      transition: transform 600ms var(--ease), width 600ms var(--ease);
+    }
+
+    /* ---- The shelf ---- */
+    .ws-shelf {
+      position: relative;
+      height: calc(var(--H) + 72px);
+      margin-top: 12px;
+      perspective: 2200px;
+      perspective-origin: 50% 50%;
+      touch-action: pan-y;
+      overflow: hidden;
+      outline: none;
+    }
+    .ws-shelf:focus-visible { outline: 3px solid var(--cobalt); outline-offset: -3px; }
+    .ws-probe { position: absolute; visibility: hidden; height: var(--H); width: 1px; }
+    .ws-stage {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 0; height: 0;
+      transform-style: preserve-3d;
+      visibility: hidden;
+    }
+    .ws-stage.is-ready { visibility: visible; }
+
+    .ws-book {
+      position: absolute;
+      left: 0; top: 0;
+      width: 0; height: 0;
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .ws-sp, .ws-cv {
+      position: absolute;
+      top: calc(var(--Hpx) * -0.5);
+      height: var(--Hpx);
+      box-sizing: border-box;
+      border-radius: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+    .ws-sp::after, .ws-cv::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: #000;
+      pointer-events: none;
+    }
+    .ws-sp::after { opacity: var(--sp-shade, 0); }
+    .ws-cv::after { opacity: var(--cv-shade, 0.5); }
+
+    /* Spine: the front face of the box. */
+    .ws-sp {
+      width: var(--ws);
+      left: calc(var(--ws) * -0.5);
+      transform: translateZ(calc(var(--d) * 0.5));
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
       border: 2px solid var(--ink);
-      background: var(--ground);
       transition: border-color var(--dur-micro) var(--ease);
     }
-    .writing-card:hover {
-      border-color: var(--cobalt);
+    .ws-book[data-group='creative'] .ws-sp { background: var(--line-5); color: #fff; }
+    .ws-book[data-group='essays'] .ws-sp { background: var(--ink); color: var(--ground); }
+    .ws-book[data-group='analyses'] .ws-sp { background: var(--ground); color: var(--ink); }
+    .ws-book.is-hover .ws-sp { border-color: var(--cobalt); }
+    .ws-sp-no, .ws-sp-year {
+      flex: none;
+      width: 100%;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: calc(var(--ws) * 0.2);
+      letter-spacing: 0.04em;
+      padding: calc(var(--ws) * 0.16) 0;
+    }
+    .ws-sp-no { border-bottom: 2px solid currentColor; }
+    .ws-sp-year { border-top: 2px solid currentColor; }
+    .ws-sp-title {
+      flex: 1;
+      min-height: 0;
+      writing-mode: vertical-rl;
+      padding: calc(var(--ws) * 0.2) 0;
+      font-weight: 800;
+      font-size: calc(var(--ws) * 0.34);
+      line-height: 1;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Cover: the right side of the box, turned to face front when open. */
+    .ws-cv {
+      width: var(--d);
+      left: calc(var(--d) * -0.5);
+      transform: rotateY(90deg) translateZ(calc(var(--ws) * 0.5));
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--d) * 0.035);
+      padding: calc(var(--d) * 0.07) calc(var(--d) * 0.07) calc(var(--d) * 0.07) calc(var(--d) * 0.1);
+      background: var(--ground);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+    }
+    .ws-cv::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: calc(var(--d) * 0.025);
+      background: var(--line-5);
+    }
+    .ws-cv-top, .ws-cv-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: calc(var(--d) * 0.036);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .ws-cv-top { padding-bottom: calc(var(--d) * 0.03); border-bottom: 2px solid var(--ink); }
+    .ws-cv-title {
+      font-weight: 800;
+      font-size: calc(var(--d) * 0.1);
+      line-height: 0.95;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+    }
+    .ws-cv-img {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      padding: calc(var(--d) * 0.04);
+    }
+    .ws-cv-img img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+    .ws-cv-foot { padding-top: calc(var(--d) * 0.03); border-top: 2px solid var(--ink); }
+    .ws-cv-cat { display: block; font-family: var(--font-sans); font-weight: 800; font-size: calc(var(--d) * 0.05); letter-spacing: 0; }
+    .ws-cv-date { display: block; margin-top: 2px; color: var(--ink-muted); }
+    .ws-cv-pdf { border: 2px solid var(--ink); padding: 2px 6px; }
+
+    /* ---- Caption ---- */
+    .ws-caption-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      padding: 4px 64px 0;
+    }
+    .ws-caption {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: min(92vw, 720px);
+      text-align: center;
+      pointer-events: none;
+    }
+    .ws-cap { display: grid; width: 100%; overflow: hidden; }
+    .ws-cap > span { grid-area: 1 / 1; display: block; }
+    /* Fixed heights: a one line title and a two line title take the same space. */
+    .ws-cap-title > span, .ws-cap-blurb > span { height: 100%; display: flex; align-items: center; justify-content: center; }
+    .ws-cap-title { height: calc(30px * 1.15 * 2); }
+    .ws-cap-blurb { height: calc(15px * 1.55 * 3); }
+    .ws-cap-sub > span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cobalt);
+    }
+    .ws-cap-title > span { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+    .ws-cap-blurb > span { font-size: 15px; line-height: 1.55; color: var(--ink-muted); max-width: 60ch; margin: 0 auto; }
+    .ws-cap-date > span {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+    .ws-arrow {
+      position: absolute;
+      top: 30px;
+      width: 44px; height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+    }
+    .ws-arrow:hover { background: var(--ink); color: var(--ground); }
+    .ws-arrow[aria-disabled='true'] { border-color: var(--rule-soft); color: var(--ink-faint); background: transparent; cursor: default; }
+    .ws-arrow-l { left: max(20px, calc(50% - 480px)); }
+    .ws-arrow-r { right: max(20px, calc(50% - 480px)); }
+
+    /* ---- Detail sheet ---- */
+    .ws-detail {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: var(--ground);
+      color: var(--ink);
+      overflow-y: auto;
+    }
+    .ws-detail::backdrop { background: transparent; }
+    .ws-detail-bar { display: flex; height: 6px; position: sticky; top: 0; z-index: 2; }
+    .ws-detail-bar span { flex: 1; }
+    .ws-close { position: absolute; top: 30px; left: 32px; z-index: 2; background: var(--ground); }
+    .ws-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4vw;
+      min-height: calc(100dvh - 6px);
+      padding: 88px 6vw 40px 7vw;
+      box-sizing: border-box;
+    }
+    .ws-detail-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      max-width: 580px;
+    }
+    .ws-m { overflow: hidden; padding: 6px; margin: -6px; }
+    .ws-mi { display: block; }
+    .ws-d-sub { color: var(--cobalt); font-size: 13px; }
+    .ws-d-title {
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.01em;
+      font-size: clamp(32px, 3.6vw, 54px);
+      line-height: 0.98;
+      padding-bottom: 12px;
+      border-bottom: 3px solid var(--ink);
+    }
+    .ws-d-meta { font-size: 13px; }
+    .ws-d-blurb { font-size: 18px; line-height: 1.55; max-width: 48ch; }
+    .ws-d-open {
+      position: relative;
+      background: var(--surface);
+      padding: 16px 20px 16px 28px;
+      max-width: 62ch;
+    }
+    .ws-d-open::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 6px;
+      background: var(--line-5);
+    }
+    .ws-d-open-label { font-size: 12px; }
+    .ws-d-open p { margin-top: 8px; font-size: 16px; line-height: 1.65; }
+    .ws-poster { display: flex; align-items: center; justify-content: center; min-height: 0; }
+    .ws-poster svg { height: min(78vh, calc(100dvh - 140px)); width: auto; max-width: 100%; aspect-ratio: 600 / 880; }
+    .ws-p-mono { font-family: var(--font-mono); font-weight: 600; font-size: 22px; letter-spacing: 0.08em; fill: var(--ink); }
+    .ws-p-cat { font-family: var(--font-sans); font-weight: 800; font-size: 36px; text-transform: uppercase; fill: var(--ink); }
+
+    @media (max-width: 767px) {
+      .ws { --H: min(62vw, 42svh); }
+      .ws-tab { padding: 0 9px; font-size: 10px; height: 30px; }
+      .ws-tab-ind { height: 30px; }
+      .ws-caption-wrap { padding: 4px 56px 0; }
+      .ws-cap-title > span { font-size: 22px; }
+      .ws-cap-blurb > span { font-size: 14px; }
+      .ws-cap-title { height: calc(22px * 1.15 * 3); }
+      .ws-cap-blurb { height: calc(14px * 1.55 * 4); }
+      .ws-arrow { top: 22px; }
+      .ws-arrow-l { left: 6px; }
+      .ws-arrow-r { right: 6px; }
+      .ws-close { top: 20px; left: 16px; }
+      .ws-detail-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 84px 22px 40px;
+        min-height: 0;
+      }
+      .ws-poster { order: -1; }
+      .ws-poster svg { height: 46svh; }
+      .ws-d-title { font-size: 34px; }
+      .ws-d-blurb { font-size: 17px; }
     }
   </style>
 
   <script>
-    const buttons = document.querySelectorAll<HTMLButtonElement>('#writing-filters button');
-    const cards = document.querySelectorAll<HTMLElement>('#writing-grid [data-group]');
+    type Item = {
+      title: string; short: string; blurb: string; date: string; year: string; slug: string;
+      image: string; category: string; group: string; no: string; file: string; groupName: string; opening: string;
+    };
+    type Group = { key: string; label: string; name: string };
 
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const filter = btn.dataset.filter!;
-        buttons.forEach((b) => {
-          const active = b === btn;
-          if (b.dataset.filter === 'all') {
-            b.style.opacity = active ? '1' : '0.4';
-          } else {
-            b.classList.toggle('opacity-40', !active);
-          }
+    const data = JSON.parse(document.getElementById('ws-data')!.textContent || '{}') as {
+      items: Item[]; groups: Group[]; total: string;
+    };
+    const items = data.items;
+    const N = items.length;
+
+    const shelf = document.getElementById('ws-shelf') as HTMLElement;
+    const stage = document.getElementById('ws-stage') as HTMLElement;
+    const probe = document.getElementById('ws-probe') as HTMLElement;
+    const prevBtn = document.getElementById('ws-prev') as HTMLButtonElement;
+    const nextBtn = document.getElementById('ws-next') as HTMLButtonElement;
+    const books = Array.from(stage.querySelectorAll<HTMLElement>('.ws-book'));
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.ws-tab'));
+    const tabInd = document.getElementById('ws-tab-ind') as HTMLElement;
+    const caps = {
+      sub: document.querySelector('[data-cap="sub"]') as HTMLElement,
+      title: document.querySelector('[data-cap="title"]') as HTMLElement,
+      blurb: document.querySelector('[data-cap="blurb"]') as HTMLElement,
+      date: document.querySelector('[data-cap="date"]') as HTMLElement,
+    };
+    const detail = document.getElementById('ws-detail') as HTMLDialogElement;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const EASE_TEXT = 'cubic-bezier(.2,.8,.2,1)';
+    const EASE_SHEET = 'cubic-bezier(.76,0,.18,1)';
+
+    // ---- Geometry, all from the resolved --H ----
+    let H = 0, ws = 0, d = 0, gap = 0, W = 0, SH = 0;
+    function measure() {
+      // Whole, even pixel sizes so every face edge and half width lands on a pixel.
+      const sbw = window.innerWidth - document.documentElement.clientWidth;
+      (document.getElementById('ws') as HTMLElement).style.setProperty('--sbw', `${sbw}px`);
+      const even = (v: number) => 2 * Math.round(v / 2);
+      H = even(probe.getBoundingClientRect().height);
+      ws = even(H * 0.16);
+      d = even(H * 0.7);
+      gap = Math.round(H * 0.03);
+      W = shelf.clientWidth;
+      SH = shelf.clientHeight;
+      // Push the stage back by half the box depth: spines then sit on the z = 0 plane,
+      // where perspective draws them at exactly 1:1, so their text is not resampled.
+      stage.style.left = `${Math.round(W / 2)}px`;
+      stage.style.top = `${Math.round(SH / 2)}px`;
+      stage.style.transform = `translateZ(${-d / 2}px)`;
+      stage.style.setProperty('--Hpx', `${H}px`);
+      stage.style.setProperty('--ws', `${ws}px`);
+      stage.style.setProperty('--d', `${d}px`);
+      placeTabInd();
+    }
+
+    // ---- State ----
+    // `list` holds the item indices the current filter shows, in shelf order.
+    // Each book eases its own slot, so books slide together when the filter changes,
+    // and books that leave drop down out of the shelf instead of vanishing.
+    let filter = 'all';
+    let list: number[] = items.map((_, i) => i);
+    let s = Math.floor((N - 1) / 2);
+    let T = s;
+    let active = -1;
+    let hoverI = -1;
+    let isOpen = false;
+    let onCover = false;
+    let px = -1, py = -1, pointerIn = false;
+    let tiltX = 0, tiltY = 0;
+    const slot = Float32Array.from(items, (_, i) => i);
+    const slotT = Float32Array.from(items, (_, i) => i);
+    const drop = new Float32Array(N);
+    const dropT = new Float32Array(N);
+    const lift = new Float32Array(N);
+    const relOf = new Float32Array(N);
+    let activeEl: HTMLElement | null = null;
+    let last = performance.now();
+
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const smooth = (x: number) => x * x * (3 - 2 * x);
+    function B(r: number) {
+      if (Math.abs(r) < 1) return (r + Math.sin(Math.PI * r) / Math.PI) / 2;
+      return Math.sign(r) * 0.5;
+    }
+    const F = (r: number) => r * (ws + gap) + (d - ws + 1.6 * gap) * B(r);
+
+    // ---- Caption ----
+    function swap(el: HTMLElement, text: string, dir: number) {
+      const next = document.createElement('span');
+      next.textContent = text;
+      if (reduce) {
+        el.replaceChildren(next);
+        return;
+      }
+      el.querySelectorAll<HTMLElement>('span:not(.is-leaving)').forEach((old) => {
+        old.classList.add('is-leaving');
+        const from = getComputedStyle(old).transform;
+        old
+          .animate(
+            [{ transform: from === 'none' ? 'translateY(0)' : from }, { transform: `translateY(${-dir * 105}%)` }],
+            { duration: 650, easing: EASE_TEXT, fill: 'both' },
+          )
+          .finished.then(() => old.remove(), () => {});
+      });
+      el.appendChild(next);
+      next.animate([{ transform: `translateY(${dir * 105}%)` }, { transform: 'translateY(0)' }], {
+        duration: 650,
+        easing: EASE_TEXT,
+        fill: 'both',
+      });
+    }
+    function setActive(i: number, dir: number) {
+      active = i;
+      const it = items[i];
+      swap(caps.sub, `${it.category} · ${it.groupName}`, dir);
+      swap(caps.title, it.title, dir);
+      swap(caps.blurb, it.blurb, dir);
+      swap(caps.date, `${it.date} · No. ${it.no} of ${data.total}`, dir);
+    }
+    function placeTabInd() {
+      const cur = tabs.find((t) => t.dataset.group === filter);
+      if (!cur) return;
+      tabInd.style.width = `${cur.offsetWidth}px`;
+      tabInd.style.transform = `translateX(${cur.offsetLeft}px)`;
+    }
+    function syncArrows() {
+      const t = Math.round(T);
+      prevBtn.setAttribute('aria-disabled', String(t <= 0));
+      nextBtn.setAttribute('aria-disabled', String(t >= list.length - 1));
+    }
+
+    // ---- Filtering ----
+    function setFilter(g: string) {
+      if (g === filter) return;
+      filter = g;
+      const keep = active;
+      list = items.map((_, i) => i).filter((i) => g === 'all' || items[i].group === g);
+      const shown = new Set(list);
+      list.forEach((i, k) => {
+        if (dropT[i] === 1) slot[i] = k; // entering books rise in place
+        slotT[i] = k;
+        dropT[i] = 0;
+      });
+      items.forEach((_, i) => {
+        if (!shown.has(i)) dropT[i] = 1;
+      });
+      const kept = list.indexOf(keep);
+      T = kept >= 0 ? kept : Math.floor((list.length - 1) / 2);
+      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.group === g)));
+      placeTabInd();
+      syncArrows();
+    }
+
+    // ---- Frame loop ----
+    function frame(now: number) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      const e = reduce ? 1 : 1 - Math.exp(-5.2 * dt);
+      const de = reduce ? 1 : 1 - Math.exp(-9 * dt);
+      s += (T - s) * e;
+      if (Math.abs(T - s) < 1e-4) s = T;
+      for (let i = 0; i < N; i++) {
+        slot[i] += (slotT[i] - slot[i]) * e;
+        if (Math.abs(slotT[i] - slot[i]) < 1e-4) slot[i] = slotT[i];
+        drop[i] += (dropT[i] - drop[i]) * de;
+        if (Math.abs(dropT[i] - drop[i]) < 1e-3) drop[i] = dropT[i];
+      }
+
+      const a = list[clamp(Math.round(s), 0, list.length - 1)];
+      if (a !== active) setActive(a, Math.sign(T - s) || 1);
+
+      // Is the pointer on the open cover?
+      const settled = Math.abs(T - s) < 0.3;
+      const cy = SH / 2;
+      onCover = pointerIn && !isOpen && settled && Math.abs(px - W / 2) < 0.55 * d && Math.abs(py - cy) < 0.55 * H;
+      let tyT: number, txT: number;
+      if (onCover) {
+        tyT = ((px - W / 2) / (0.55 * d)) * 9;
+        txT = (-(py - cy) / (H / 2)) * 6;
+      } else {
+        tyT = 0;
+        txT = 0;
+      }
+      const te = reduce ? 1 : 1 - Math.exp(-7 * dt);
+      tiltY += (tyT - tiltY) * te;
+      tiltX += (txT - tiltX) * te;
+      if (Math.abs(tiltY - tyT) < 0.01) tiltY = tyT;
+      if (Math.abs(tiltX - txT) < 0.01) tiltX = txT;
+
+      const le = reduce ? 1 : 1 - Math.exp(-12 * dt);
+      const limit = W / 2 + 1.5 * d;
+      let best = Infinity;
+      for (let i = 0; i < N; i++) {
+        const el = books[i];
+        const r = slot[i] - s;
+        relOf[i] = r;
+        let x = F(r);
+        if (Math.abs(x) > limit || drop[i] > 0.999) {
+          if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden';
+          continue;
+        }
+        if (el.style.visibility === 'hidden') el.style.visibility = '';
+        const lt = hoverI === i && Math.abs(r) > 0.5 && !isOpen && dropT[i] === 0 ? 1 : 0;
+        lift[i] += (lt - lift[i]) * le;
+        const o = smooth(Math.max(0, 1 - Math.abs(r))) * (1 - drop[i]);
+        let y = -o * 0.025 * H - lift[i] * 0.045 * H + smooth(drop[i]) * (H + 48);
+        // The open cover comes forward exactly far enough to sit on the z = 0 plane (1:1).
+        const z = o * (d / 2 - ws / 2);
+        if (s === T && slot[i] === slotT[i]) {
+          x = Math.round(x);
+          y = Math.round(y);
+        }
+        el.style.transform =
+          `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) ` +
+          `rotateX(${+(tiltX * o).toFixed(3)}deg) rotateY(${+(-90 * o + tiltY * o).toFixed(3)}deg)`;
+        el.style.zIndex = String(Math.round(100 - Math.abs(r) * 4));
+        el.style.setProperty('--sp-shade', (o * 0.55).toFixed(3));
+        el.style.setProperty('--cv-shade', ((1 - o) * 0.5).toFixed(3));
+        if (dropT[i] === 0 && Math.abs(r) < best) {
+          best = Math.abs(r);
+          activeEl = el;
+        }
+      }
+
+      const hovering = hoverI >= 0 && Math.abs(relOf[hoverI]) > 0.5 && dropT[hoverI] === 0;
+      shelf.style.cursor = onCover || hovering ? 'pointer' : '';
+
+      requestAnimationFrame(frame);
+    }
+
+    // ---- Moving the shelf: arrows, arrow keys, or clicking a book ----
+    const step = (n: number) => {
+      T = clamp(Math.round(T) + n, 0, list.length - 1);
+      syncArrows();
+    };
+
+    prevBtn.addEventListener('click', () => step(-1));
+    nextBtn.addEventListener('click', () => step(1));
+    tabs.forEach((t) => t.addEventListener('click', () => setFilter(t.dataset.group || 'all')));
+
+    books.forEach((el, i) => {
+      el.addEventListener('pointerenter', () => {
+        hoverI = i;
+        el.classList.add('is-hover');
+      });
+      el.addEventListener('pointerleave', () => {
+        if (hoverI === i) hoverI = -1;
+        el.classList.remove('is-hover');
+      });
+    });
+
+    shelf.addEventListener('pointermove', (e) => {
+      const r = shelf.getBoundingClientRect();
+      px = e.clientX - r.left;
+      py = e.clientY - r.top;
+      pointerIn = true;
+    });
+    shelf.addEventListener('pointerleave', () => {
+      pointerIn = false;
+    });
+
+    shelf.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      // Browsers do not reliably hit-test a face turned in 3D, so test the open
+      // cover's on-screen box directly: clicking anywhere on it opens the piece.
+      const cv = activeEl?.querySelector('.ws-cv');
+      if (cv && Math.abs(T - s) < 0.3) {
+        const b = cv.getBoundingClientRect();
+        if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) {
+          openDetail();
+          return;
+        }
+      }
+      const book = target.closest<HTMLElement>('.ws-book');
+      if (!book) {
+        if (onCover) openDetail();
+        return;
+      }
+      const i = Number(book.dataset.i);
+      if (dropT[i] === 1) return;
+      if (Math.abs(relOf[i]) < 0.5) openDetail();
+      else {
+        T = slotT[i];
+        syncArrows();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (isOpen) return;
+      const el = document.activeElement;
+      const ours = el === shelf || el === document.body || el === null;
+      if (!ours) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === 'Enter' && el === shelf) {
+        e.preventDefault();
+        openDetail();
+      }
+    });
+
+    // ---- Detail sheet ----
+    const blobs = Array.from(document.querySelectorAll<SVGCircleElement>('#ws-blobs circle'));
+    const BLOB_DELAYS = [0, 120, 220, 300, 360, 420, 180];
+    let inkRaf = 0;
+
+    function coverInset() {
+      const cv = activeEl?.querySelector('.ws-cv');
+      const r = cv ? cv.getBoundingClientRect() : new DOMRect(innerWidth / 2, innerHeight / 2, 0, 0);
+      const top = Math.max(0, r.top);
+      const left = Math.max(0, r.left);
+      const right = Math.max(0, innerWidth - r.right);
+      const bottom = Math.max(0, innerHeight - r.bottom);
+      return `inset(${top}px ${right}px ${bottom}px ${left}px)`;
+    }
+
+    function fillDetail(it: Item) {
+      document.getElementById('ws-d-sub')!.textContent = `Line 5 · Writing · No. ${it.no}`;
+      document.getElementById('ws-d-title')!.textContent = it.title;
+      document.getElementById('ws-d-meta')!.textContent = `${it.date} / ${it.category} / ${it.groupName} / PDF`;
+      document.getElementById('ws-d-blurb')!.textContent = it.blurb;
+      document.getElementById('ws-d-open')!.textContent = it.opening;
+      (document.getElementById('ws-d-open-wrap') as HTMLElement).style.display = it.opening ? '' : 'none';
+      (document.getElementById('ws-d-read') as HTMLAnchorElement).href = it.file;
+      document.getElementById('ws-p-no')!.textContent = `NO. ${it.no}`;
+      document.getElementById('ws-p-cat')!.textContent = it.category.toUpperCase();
+      document.getElementById('ws-p-date')!.textContent = it.date.toUpperCase();
+      document.getElementById('ws-p-img')!.setAttribute('href', it.image);
+    }
+
+    function runInk() {
+      cancelAnimationFrame(inkRaf);
+      blobs.forEach((b) => b.setAttribute('r', '0'));
+      const start = performance.now() + (reduce ? -5000 : 520);
+      const tick = (now: number) => {
+        const t = now - start;
+        blobs.forEach((b, i) => {
+          const p = Math.min(1, Math.max(0, (t - BLOB_DELAYS[i]) / 1250));
+          b.setAttribute('r', String(900 * (1 - Math.pow(1 - p, 3))));
         });
+        if (t < 2400) inkRaf = requestAnimationFrame(tick);
+      };
+      inkRaf = requestAnimationFrame(tick);
+    }
 
-        cards.forEach((card) => {
-          card.style.display = filter === 'all' || card.dataset.group === filter ? '' : 'none';
+    let closing = false;
+    function openDetail() {
+      if (isOpen || active < 0) return;
+      T = Math.round(T);
+      isOpen = true;
+      hoverI = -1;
+      const it = items[active];
+      fillDetail(it);
+      const from = coverInset();
+
+      document.documentElement.style.overflow = 'hidden';
+      detail.showModal();
+      detail.scrollTop = 0;
+      detail.getAnimations().forEach((a) => a.cancel());
+      detail.animate([{ clipPath: from }, { clipPath: 'inset(0px 0px 0px 0px)' }], {
+        duration: reduce ? 1 : 1050,
+        easing: EASE_SHEET,
+        fill: 'both',
+      });
+      detail.querySelectorAll<HTMLElement>('.ws-mi').forEach((el, i) => {
+        el.getAnimations().forEach((a) => a.cancel());
+        el.animate([{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], {
+          duration: reduce ? 1 : 900,
+          delay: reduce ? 0 : 620 + i * 75,
+          easing: EASE_TEXT,
+          fill: 'both',
         });
       });
+      runInk();
+      (document.getElementById('ws-close') as HTMLButtonElement).focus({ preventScroll: true });
+    }
+
+    function closeDetail() {
+      if (!isOpen || closing) return;
+      closing = true;
+      detail.scrollTop = 0;
+      const anim = detail.animate([{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: coverInset() }], {
+        duration: reduce ? 1 : 850,
+        easing: EASE_SHEET,
+        fill: 'both',
+      });
+      anim.finished.then(() => {
+        detail.close();
+        detail.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+        cancelAnimationFrame(inkRaf);
+        document.documentElement.style.overflow = '';
+        isOpen = false;
+        closing = false;
+        shelf.focus({ preventScroll: true });
+      });
+    }
+
+    document.getElementById('ws-close')!.addEventListener('click', closeDetail);
+    detail.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeDetail();
+    });
+
+    // ---- Start ----
+    measure();
+    syncArrows();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(placeTabInd);
+    items.forEach((it) => {
+      const img = new Image();
+      img.src = it.image;
+    });
+    requestAnimationFrame((now) => {
+      last = now;
+      frame(now);
+      stage.classList.add('is-ready');
     });
   </script>
 </Base>

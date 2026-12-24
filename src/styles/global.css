@@ -44,6 +44,9 @@
 }
 
 html {
+  /* Always reserve the scrollbar's space, so pages that fit on one screen
+     do not sit wider than pages that scroll and shift the header sideways. */
+  scrollbar-gutter: stable;
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -280,4 +283,27 @@ html {
   }
   .route-line { stroke-dashoffset: 0; }
   .route-station, .route-label { opacity: 1; }
+}
+
+/* ---- Page transitions ------------------------------------ */
+/* Cross-document view transitions: moving between pages animates instead of
+   snapping. The system bar and header are named so they hold still while the
+   page underneath changes. Chrome, Edge and Safari support it; other browsers
+   simply load the page as before. Off under prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  .system-bar { view-transition-name: system-bar; }
+  .site-header { view-transition-name: site-header; }
+
+  ::view-transition-old(root) { animation: vt-page-out 180ms var(--ease) both; }
+  ::view-transition-new(root) { animation: vt-page-in 420ms var(--ease) 60ms both; }
+  ::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: var(--ease); }
+}
+@keyframes vt-page-out { to { opacity: 0; } }
+@keyframes vt-page-in { from { opacity: 0; transform: translateY(16px); } }
+
+/* In-page jumps (like /#connections) glide instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }

@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import StationWheel from '../../components/StationWheel.astro';
 
 const all = (await getCollection('work')).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
@@ -14,6 +15,10 @@ const routes = [
   { key: 'data', n: 4, name: 'Line 4 · Data' },
   { key: 'earlier-work', n: 5, name: 'Line 5 · Writing' },
 ];
+const counts = Object.fromEntries(
+  routes.map((r) => [r.key, r.key === 'all' ? all.length : all.filter((e) => e.data.tags[0] === r.key).length]),
+);
+const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Base title="Work · Rohan Aslam">
@@ -23,21 +28,25 @@ const routes = [
     <p class="mt-5 max-w-[85ch] text-[18px] leading-relaxed text-(--ink-muted)">
       Projects and experiments across product strategy, AI tools, data analysis, and software development.
     </p>
-    <div class="label mt-3 text-[14px] text-(--ink-faint)">{all.length} STATIONS · 5 LINES</div>
+    <div class="label wk-count mt-3 text-[14px] text-(--ink-faint)" id="wk-count" aria-live="polite">
+      <span>{pad(all.length)} STATIONS · 5 LINES</span>
+    </div>
 
     <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5" id="filters">
+      <div class="wk-tabs" id="filters" aria-label="Filter by line">
+        <span class="wk-ind" id="wk-ind" aria-hidden="true"></span>
         {
           routes.map((r) => (
             <button
+              type="button"
+              class="wk-tab"
               data-filter={r.key}
               data-n={r.n}
-              class:list={[
-                r.n === 0 ? 'tag uppercase tracking-[0.08em] text-[13px] font-bold py-1 px-3 cursor-pointer' : `bullet bullet-${r.n} text-[13px] font-bold py-1 px-3 cursor-pointer`,
-                'transition-opacity',
-                r.key !== 'all' && 'opacity-40',
-              ]}
+              data-count={pad(counts[r.key])}
+              data-name={r.name}
+              aria-pressed={r.key === 'all' ? 'true' : 'false'}
             >
+              {r.n > 0 && <span class="wk-dot" style={`background: var(--line-${r.n})`} aria-hidden="true" />}
               {r.name}
             </button>
           ))
@@ -53,26 +62,144 @@ const routes = [
       </a>
     </div>
 
-    <div class="mt-8 grid gap-5" id="grid">
+    <StationWheel entries={all} />
+
+    <div class="label mt-16 flex items-center justify-between border-b-2 border-(--ink) pb-3 text-[14px] text-(--ink)">
+      <span>Station index</span>
+      <span class="text-(--ink-faint)">Every project, newest first</span>
+    </div>
+
+    <div class="mt-6 grid gap-5" id="grid">
       {all.map((entry) => <ProjectCard entry={entry} />)}
     </div>
   </div>
 
+  <style is:global>
+    /* Same interaction language as the writing shelf: boxed tabs with a sliding
+       block behind them. Here the block takes the selected line's route colour. */
+    .wk-tabs { position: relative; display: flex; flex-wrap: wrap; padding: 2px 0 0 2px; }
+    .wk-tab {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 14px;
+      margin: -2px 0 0 -2px;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--ink);
+      cursor: pointer;
+      transition: color 450ms var(--ease);
+    }
+    .wk-tab[aria-pressed='true'] { color: #fff; }
+    .wk-tab[aria-pressed='true'][data-n='3'] { color: var(--ink); } /* amber carries ink, DESIGN.md 3.2 */
+    .wk-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 2px solid var(--ground);
+      box-sizing: content-box;
+      margin-left: -2px;
+    }
+    .wk-ind {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 34px;
+      background: var(--cobalt);
+      transition: transform 600ms var(--ease), width 600ms var(--ease), background-color 600ms var(--ease);
+    }
+    .wk-count { display: grid; overflow: hidden; }
+    .wk-count > span { grid-area: 1 / 1; display: block; }
+  </style>
+
   <script>
-    const buttons = document.querySelectorAll<HTMLButtonElement>('#filters button');
-    const cards = document.querySelectorAll<HTMLElement>('#grid [data-line]');
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const f = btn.dataset.filter!;
-        buttons.forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('opacity-40', !active && b.dataset.n !== '0');
-          if (b.dataset.n === '0') b.style.opacity = active ? '1' : '0.4';
-        });
-        cards.forEach((c) => {
-          c.style.display = f === 'all' || c.dataset.line === f ? '' : 'none';
-        });
+    const EASE = 'cubic-bezier(.2,.8,.2,1)';
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('#filters .wk-tab'));
+    const ind = document.getElementById('wk-ind') as HTMLElement;
+    const count = document.getElementById('wk-count') as HTMLElement;
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#grid [data-line]'));
+    let current = tabs[0];
+
+    function placeInd() {
+      ind.style.width = `${current.offsetWidth}px`;
+      ind.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop}px)`;
+      const n = current.dataset.n;
+      ind.style.backgroundColor = n === '0' ? 'var(--cobalt)' : `var(--line-${n})`;
+    }
+
+    // The count rolls through a mask, like the writing caption.
+    function roll(text: string, dir: number) {
+      const next = document.createElement('span');
+      next.textContent = text;
+      if (reduce) {
+        count.replaceChildren(next);
+        return;
+      }
+      count.querySelectorAll<HTMLElement>('span:not(.is-leaving)').forEach((old) => {
+        old.classList.add('is-leaving');
+        old
+          .animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-dir * 105}%)` }], {
+            duration: 650,
+            easing: EASE,
+            fill: 'both',
+          })
+          .finished.then(() => old.remove(), () => {});
       });
-    });
+      count.appendChild(next);
+      next.animate([{ transform: `translateY(${dir * 105}%)` }, { transform: 'translateY(0)' }], {
+        duration: 650,
+        easing: EASE,
+        fill: 'both',
+      });
+    }
+
+    tabs.forEach((tab) =>
+      tab.addEventListener('click', () => {
+        if (tab === current) return;
+        const dir = tabs.indexOf(tab) > tabs.indexOf(current) ? 1 : -1;
+        current = tab;
+        tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+        placeInd();
+
+        const f = tab.dataset.filter!;
+        window.dispatchEvent(new CustomEvent('wk:filter', { detail: f }));
+        roll(
+          f === 'all' ? `${tab.dataset.count} STATIONS · 5 LINES` : `${tab.dataset.count} STATIONS · ${tab.dataset.name!.toUpperCase()}`,
+          dir,
+        );
+
+        // Cards for the chosen line rise in through a mask, one after another.
+        let k = 0;
+        cards.forEach((c) => {
+          const show = f === 'all' || c.dataset.line === f;
+          c.getAnimations().forEach((a) => a.cancel());
+          c.style.display = show ? '' : 'none';
+          if (!show || reduce) return;
+          c.animate(
+            [
+              { clipPath: 'inset(0 0 100% 0)', transform: 'translateY(24px)' },
+              { clipPath: 'inset(0 0 0 0)', transform: 'translateY(0)' },
+            ],
+            { duration: 650, delay: Math.min(k++, 8) * 45, easing: EASE, fill: 'backwards' },
+          );
+        });
+      }),
+    );
+
+    placeInd();
+    window.addEventListener('resize', placeInd);
+    document.fonts?.ready.then(placeInd);
   </script>
 </Base>

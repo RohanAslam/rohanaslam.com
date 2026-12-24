@@ -41,7 +41,7 @@ If you break one of these, the work is wrong even if it looks fine.
 2. **No em dashes anywhere in site copy.** There is not one in Rohan's entire writing archive. Use a period, comma, colon, or parentheses.
 3. **Border radius is 0 or fully round.** Nothing in between. No rounded cards.
 4. **No drop shadows, no serif type, no gradients used as decoration.**
-5. **Only one animated element on the site:** the route diagram in the homepage hero.
+5. **Only one animated element on the site:** the route diagram in the homepage hero. One recorded exception: the writing shelf on `/writing` (books turn, the detail sheet opens out of the cover). It is user-driven, never loops, and respects `prefers-reduced-motion`. Page to page navigation also animates (view transitions in `global.css`: the page rises in, the system bar and header hold still, a project card's title carries into the project page heading, Work filters reveal cards through a mask). That is transition, not decoration. The Work page also has the station wheel (see DESIGN.md section 6). Do not add another animated element without recording it there.
 6. **Never hardcode a hex value that is not in DESIGN.md section 12.**
 7. **Sun Life content stays publicly shareable.** No internal data, metrics, client information, or anything not already public.
 
